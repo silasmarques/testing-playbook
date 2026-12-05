@@ -1,5 +1,5 @@
 ---
-last-review: 2026-11-17
+last-review: 2026-12-05
 sources:
   - https://grafana.com/docs/k6/latest/
   - https://grafana.com/docs/k6/latest/using-k6/thresholds/
@@ -37,21 +37,26 @@ sources:
 // k6: thresholds = critério de aprovação/falha. Falhou o threshold, falhou o teste.
 export const options = {
   thresholds: {
-    http_req_duration: ["p(95)<2000"],   // 95% das respostas < 2s (endpoint comum)
-    http_req_failed:   ["rate<0.01"],    // taxa de erro < 1%
-    // para geração síncrona pesada (IA/export), afrouxe conscientemente:
-    // "http_req_duration{tipo:ia}": ["p(95)<8000"],
+    // Os números abaixo são PLACEHOLDER de sintaxe. Troque pelos do seu SLO (R2).
+    http_req_duration: ["p(95)<800"],    // 95% das respostas abaixo do alvo de latência
+    http_req_failed:   ["rate<0.01"],    // taxa de erro abaixo do teto tolerado
+    // endpoint com SLO próprio (geração síncrona pesada, export) ganha threshold próprio:
+    // "http_req_duration{tipo:export}": ["p(95)<5000"],
   },
 };
 ```
 
 ```text
-Referência de thresholds (ajuste ao seu SLO — não copie cego):
-  endpoint comum        p95 < 2s
-  geração pesada/IA     p95 < 8s (se síncrona) — ou torne assíncrona
-  taxa de erro          < 1%
-  cenário nominal       zero 500 (o 1% de erro é teto sob carga, não o esperado)
-  endpoint caro         rate limit dispara sob abuso controlado
+De onde tirar o número (este playbook não fornece um — número sem origem viola R2):
+  SLO já acordado       → use-o. É o caso fácil.
+  Sem SLO, com produção → meça o p95/p99 atual; o threshold é "não piorar além de X%".
+                          É um teste de regressão de performance, e diga isso.
+  Sem SLO, sem produção → pergunte a quem responde pelo produto o que o usuário tolera
+                          nesse fluxo. Sem resposta, não há teste: há medição exploratória.
+Em qualquer caso:
+  cenário nominal       zero 500 (o teto de erro é para carga, não o esperado)
+  operação lenta por natureza (geração pesada, export) → considere torná-la assíncrona
+                          em vez de afrouxar o threshold até passar
 ```
 
 ### P3 — Onde aplicar (candidatos típicos)

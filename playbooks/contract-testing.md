@@ -1,5 +1,5 @@
 ---
-last-review: 2026-11-17
+last-review: 2026-12-05
 sources:
   - https://martinfowler.com/articles/consumerDrivenContracts.html
   - https://docs.pact.io/
@@ -14,7 +14,7 @@ sources:
 - **R1 — MUST** ter contrato em toda fronteira onde **dois lados evoluem separadamente**: frontend↔backend, backend↔API externa, serviço↔serviço, app↔engine de IA. Se um lado pode fazer deploy sem o outro, há risco de contrato.
 - **R2 — MUST** o contrato descreve o que o **consumidor usa**, não tudo que o provedor oferece (consumer-driven). Testar campo que ninguém consome gera quebra desnecessária quando ele muda.
 - **R3 — MUST** o contrato afirma os **campos obrigatórios + tipos** E o **negativo**: o que NUNCA pode aparecer (token, secret, hash, dado de outro usuário). O vazamento é violação de contrato tanto quanto o campo faltante.
-- **R4 — MUST** o contrato roda em CI dos **dois lados**: o provedor verifica que ainda satisfaz os consumidores; o consumidor verifica que ainda assume o que o provedor entrega.
+- **R4 — MUST** quando os dois lados são seus, o contrato roda no CI dos **dois**: o provedor verifica que ainda satisfaz os consumidores; o consumidor verifica que ainda assume o que o provedor entrega. Provedor de terceiro não roda o seu contrato — aí vale o terceiro nível de P3.
 - **R5 — SHOULD** preferir a ferramenta mais leve que resolve: para 1 consumidor interno, snapshot de schema (JSON Schema/zod/pydantic) pode bastar; Pact e infra de broker rendem quando há muitos consumidores/serviços. Não montar broker para dois módulos.
 
 ## Padrões prontos

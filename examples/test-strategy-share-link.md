@@ -27,31 +27,35 @@ Cria uma exceção deliberada ao controle de acesso: leitura sem autenticação,
 
 | Risco | Unitário | Integração | API | Contrato | E2E | Segurança |
 |---|---|---|---|---|---|---|
-| 1 ownership | — | — | ✔ | — | — | → security-playbook |
+| 1 ownership e autenticação | — | — | ✔ | — | — | → security-playbook |
 | 2 expiração/revogação | ✔ (regra de tempo) | ✔ (revogação gravada) | — | — | — | — |
 | 3 vazamento no corpo | — | — | — | ✔ | — | — |
 | 4 token | — | — | — | — | — | → security-playbook |
 | 5 validade inválida | — | — | ✔ | — | — | — |
 | jornada | — | — | — | — | ✔ (1) | — |
 
-Cada risco em **uma** camada. O risco 2 aparece em duas porque são facetas diferentes: a regra de tempo é lógica pura; a revogação é estado no banco.
+Cada **faceta** em uma camada. O risco 1 é alto×alto e tem uma faceta só — fica na API. O risco 2 aparece em duas porque são facetas diferentes: a regra de tempo é lógica pura; a revogação é estado no banco.
 
 ## 4. Testes OBRIGATÓRIOS
 
 | Teste | Bug que pega | Camada | Como vê-lo falhar |
 |---|---|---|---|
 | Bruno pede `POST /documents/<doc da Ana>/share` → 404; e Ana, no mesmo teste, recebe 201 | Qualquer usuário publica documento alheio | API (api-testing R2) | Remover o filtro de dono na busca do documento |
+| `POST …/share` sem token de sessão → 401 | Rota de criação exposta | API (api-testing R3) | Tirar a rota de trás da autenticação |
 | `link_valido()` em tabela de casos, com relógio injetado: 59min válido, 60min expirado, validade 0 | Link vale um instante a mais, ou para sempre | Unitário (integration-testing R7, P4) | Trocar `>=` por `>` na comparação |
 | Revogar e em seguida `GET /s/:token` → 404, contra o banco real | Revogação responde 200 mas o link continua abrindo | Integração (integration-testing R1) | Fazer o `DELETE` não gravar |
 | Contrato de `GET /s/:token`: tem `title` e `content`; NÃO tem `owner_id`, `owner_email` nem `token` | Leitor anônimo recebe dado do dono | Contrato (contract-testing R3) | Devolver a entidade inteira em vez do recorte |
+| Jornada: Ana cria link → janela anônima abre o documento → Ana revoga → a janela anônima deixa de abrir | As peças funcionam isoladas mas o fluxo não fecha | E2E (e2e-testing R1) | Fazer a tela de leitura ignorar a resposta 404 |
+
+Seis obrigatórios, e cada um está aqui por um motivo verificável: quatro têm impacto alto, e dois (o 401 e a jornada) são itens que o gate de PR ativa para este diff (test-value-and-risk P4). Nenhum pega o bug de outro.
 
 ## 5. Testes RECOMENDADOS
 
 | Teste | Bug que pega | Camada |
 |---|---|---|
 | `POST …/share` com validade `"10y"`, ausente e de tipo errado → 400 | Link praticamente eterno criado por payload forjado | API (api-testing R7) |
-| `POST …/share` sem token de sessão → 401 | Rota de criação exposta | API (api-testing R3) |
-| Jornada: Ana cria link → janela anônima abre o documento → Ana revoga → a janela anônima deixa de abrir | As peças funcionam isoladas mas o fluxo não fecha | E2E (e2e-testing R1) |
+
+Impacto médio (risco 5): não bloqueia este PR. Se não entrar, fica como pendência no `TESTING-STATUS.md`.
 
 ## 6. Testes OPCIONAIS
 
@@ -104,7 +108,7 @@ Funcionalidade: Compartilhar documento por link
 ## 10. Sugestão de automação
 
 - **Unitário:** a tabela de expiração. Roda em todo commit.
-- **Integração + API + contrato:** os obrigatórios e recomendados. Rodam em todo PR.
+- **Integração + API + contrato:** os obrigatórios e o recomendado. Rodam em todo PR.
 - **E2E:** uma jornada. Roda no PR; entra só depois de 10 execuções seguidas sem vermelho falso.
 - **Performance:** nenhuma. `GET /s/:token` é leitura simples; sem evidência de volume, não há SLO a defender.
 
@@ -114,7 +118,7 @@ Itens de [quality-gates](../strategy/quality-gates.md) P1 que este diff ativa:
 
 - [ ] SEMPRE: cada teste novo tem bug nomeado e foi visto falhar (coluna "como vê-lo falhar" acima).
 - [ ] REGRA DE NEGÓCIO: expiração coberta em unitário.
-- [ ] API: contrato com lista negativa; 401 na criação; ownership A×B com controle positivo.
+- [ ] API: contrato com lista negativa; 401 na criação; ownership A×B com controle positivo. (403 não se aplica: a feature não tem papéis.)
 - [ ] FLUXO CRÍTICO: 1 E2E da jornada.
 - [ ] Segurança do token (entropia, enumeração) revisada pelo security-playbook — fora deste gate, mas bloqueia o PR.
 

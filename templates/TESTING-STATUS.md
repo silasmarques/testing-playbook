@@ -16,7 +16,7 @@ O que não pode quebrar. Toda estratégia de feature e toda revisão de suíte c
 | 2 | | | | **nenhum — lacuna** | | |
 
 - **Teste que prova:** o arquivo e o nome do teste. "Tem cobertura" não vale.
-- **Visto falhar em:** a data em que a regra foi quebrada de propósito e o teste ficou vermelho (inegociável 13). Em branco = nunca foi provado.
+- **Visto falhar em:** a data em que a regra foi quebrada de propósito e o teste ficou vermelho (inegociável 13). Em branco = nunca foi provado. A data envelhece: se a regra ou o teste mudaram depois dela, prove de novo (ou rode teste de mutação nesse trecho — `test-value-and-risk` P5).
 - Linha com "nenhum — lacuna" é dívida explícita: ou ganha teste, ou vai para "Riscos aceitos".
 
 ## Última revisão de suíte

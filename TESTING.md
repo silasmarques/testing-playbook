@@ -48,15 +48,15 @@ Violar qualquer item abaixo produz teste de vaidade — número que sobe sem con
 
 ## Bloco 4 — Instruções de uso para a IA
 
-1. **Antes de propor testes:** rode o gate do Bloco 1/3 para cada teste candidato. Descarte os de vaidade explicitamente — dizer o que NÃO vale é parte da entrega.
+1. **Antes de propor testes:** rode o gate do Bloco 1/3 para cada teste candidato. Descarte os de vaidade explicitamente — dizer o que NÃO vale é parte da entrega. Classifique os que ficam (obrigatório / recomendado / opcional): obrigatório é o que bloqueia o PR ([test-value-and-risk](strategy/test-value-and-risk.md) P4).
 2. **Priorize por risco, não por facilidade.** Regra crítica, permissão, dado sensível, dinheiro e integração que costuma quebrar vêm primeiro. Cobertura nunca é o objetivo.
 3. **Uma camada por risco.** Não repita o mesmo cenário em unitário + API + E2E sem justificar. Se justificar, diga por quê.
 4. **Como reportar — proporcional ao pedido.** Estratégia de feature → formato completo do prompt [test-strategy.md](prompts/test-strategy.md). Revisão de suíte → formato de [suite-review.md](prompts/suite-review.md). Pergunta pontual ("vale um E2E aqui?") → resposta curta: bug nomeado, camada, veredicto e o que NÃO vale. Não despeje o relatório inteiro para uma pergunta de uma linha.
 5. **Segurança:** para qualquer teste de RLS/injeção/abuso, seguir o [security-playbook](../security-playbook/SECURITY.md) — não reimplementar aqui.
 6. **Não inventar:** situação não coberta → dizer e propor com base no Bloco 1, marcando o que é hipótese a validar.
 7. **Registro no projeto:** se existe `TESTING-STATUS.md` na raiz, leia-o antes de propor (mapa de riscos, riscos aceitos) e atualize-o ao concluir uma estratégia ou revisão. Se não existe e o trabalho é mais que pontual, proponha criá-lo a partir de [templates/TESTING-STATUS.md](templates/TESTING-STATUS.md).
-8. **Teste que você diz que passa, você rodou.** E, para teste novo, diga como o viu falhar (inegociável 13). "Deve passar" não é evidência.
+8. **Teste que você diz que passa, você rodou.** E, para teste novo, diga como o viu falhar (inegociável 13). "Deve passar" não é evidência. Quebrou a produção para ver o vermelho? Desfaça e mostre que desfez (diff limpo).
 
 ---
 
-*Estrutura: 3 módulos de [strategy/](strategy/) + 5 [playbooks/](playbooks/) + 2 [prompts/](prompts/) + 1 [exemplo resolvido](examples/test-strategy-share-link.md) + [AGENTS.md](AGENTS.md). Companheiro do [security-playbook](../security-playbook/SECURITY.md). Manutenção: ver [README.md](README.md).*
+*Estrutura: 3 módulos de [strategy/](strategy/) + 5 [playbooks/](playbooks/) + 2 [prompts/](prompts/) + 1 [exemplo resolvido](examples/test-strategy-share-link.md) + 1 [template de registro](templates/TESTING-STATUS.md) + [AGENTS.md](AGENTS.md). Companheiro do [security-playbook](../security-playbook/SECURITY.md). Manutenção: ver [README.md](README.md).*

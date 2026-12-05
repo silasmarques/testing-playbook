@@ -1,13 +1,13 @@
 ---
-last-review: 2026-11-17
+last-review: 2026-12-05
 sources:
-  - https://owasp.org/API-Security/editions/2023/
+  - https://owasp.org/API-Security/editions/2023/en/0x11-t10/
   - https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/
 ---
 
 # Testar API / Serviços HTTP
 
-> A API deve ser testada ANTES da UI: a interface esconde problemas que a API expõe crus. E é onde moram os riscos mais caros — a [OWASP API Security Top 10:2023](https://owasp.org/API-Security/editions/2023/) tem no topo **Broken Object Level Authorization (BOLA)**, que ela classifica como de exploração fácil e prevalência ampla. Este playbook é agnóstico: os exemplos usam Gherkin + arrange/act/assert; adapte ao seu framework (supertest, RestAssured, requests+pytest, Postman/newman, hurl, k6…).
+> A API deve ser testada ANTES da UI: a interface esconde problemas que a API expõe crus. E é onde moram os riscos mais caros — a [OWASP API Security Top 10:2023](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) tem no topo **Broken Object Level Authorization (BOLA)**, que ela classifica como de exploração fácil e prevalência ampla. Este playbook é agnóstico: os exemplos usam Gherkin + arrange/act/assert; adapte ao seu framework (supertest, RestAssured, requests+pytest, Postman/newman, hurl, k6…).
 
 ## Regras
 
@@ -17,7 +17,7 @@ sources:
 - **R4 — MUST** validar que o erro **não vaza internals**: sem stack trace, SQL, path, versão, token ou PII no corpo. Erro é genérico + identificador de correlação.
 - **R5 — MUST** validar o **contrato de resposta**: campos obrigatórios presentes, tipos corretos, e — crítico — os campos que NUNCA podem aparecer (token, secret, hash de senha, dado de outro usuário). Ver `contract-testing.md`.
 - **R6 — MUST** para operação que o cliente pode reenviar (retry, pagamento): teste de **idempotência** — repetir não duplica efeito. Para listagem: teste de **paginação** (limite imposto pelo servidor) e **filtros** em combinações reais. Para operação cara (IA, e-mail, export): **rate limit** estourado de verdade — a chamada N+1 responde 429.
-- **R7 — MUST** cobrir **boundary** em todo campo com limite ou validação: vazio, mínimo, máximo, acima do máximo, tipo errado. O bug quase sempre está na borda, não no meio.
+- **R7 — MUST** cobrir **boundary** em campo cujo limite ou validação protege regra, dado ou custo: no mínimo o valor **no limite** e o **logo além dele**, mais as bordas que tiverem bug nomeado (vazio, ausente, tipo errado). O bug costuma estar na borda, não no meio — mas a lista é cardápio (R1): cinco casos por campo em formulário trivial é a inflação que este playbook condena.
 
 ## Padrões prontos
 
@@ -27,7 +27,7 @@ sources:
 |---|---|---|
 | Happy path | Fluxo correto com dados válidos | 200 + corpo esperado |
 | Negative | Erro previsível com dado inválido | 400 + mensagem genérica |
-| Boundary | Limites: vazio, min, max, acima, tipo errado | 400 no limite estourado |
+| Boundary | No limite e logo além; vazio/ausente/tipo errado onde há bug nomeado | 400 no limite estourado |
 | Contract | Status + schema + campos + o que não vaza | schema válido; sem `token` no corpo |
 | Auth | Sem/inválido token | 401 |
 | Authorization | Autenticado sem permissão | 403 |

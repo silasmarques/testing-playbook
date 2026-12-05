@@ -1,5 +1,5 @@
 ---
-last-review: 2026-07-02
+last-review: 2026-12-05
 ---
 
 # Quality Gates: PR e sign-off de release
@@ -17,6 +17,8 @@ last-review: 2026-07-02
 ## Padrões prontos
 
 ### P1 — Quality Gate de PR (ative os itens que o diff aciona)
+
+Todo teste que um item ativado exige é **obrigatório** (`test-value-and-risk.md` P4): entra no PR, ou sai como risco aceito por escrito (R5). Teste recomendado não aparece no gate.
 
 ```text
 SEMPRE:
@@ -44,7 +46,9 @@ SE O DIFF TOCA UM FLUXO CRÍTICO DE USUÁRIO:
 [ ] Ao menos 1 E2E cobrindo a jornada (não os detalhes).
 
 SE O DIFF TOCA IA / GERAÇÃO POR MODELO:
-[ ] Teste de formato/contrato do output + fidelidade ao contexto (sem alucinar). → security-playbook (prompt injection).
+[ ] Output validado contra o formato/contrato esperado (schema, campos, tipos).
+[ ] Conjunto fixo de casos com resposta esperada e critério de aprovação escrito ANTES
+    de rodar — e passando. "Parece bom" não é critério. → security-playbook (prompt injection).
 
 SE O DIFF TOCA ENDPOINT CRÍTICO OU CARO:
 [ ] Threshold de performance definido (p95, taxa de erro) e verde.
