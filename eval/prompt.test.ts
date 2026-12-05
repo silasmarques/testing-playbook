@@ -2,7 +2,7 @@
 
 import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1.0.13";
 import { copiarNorma, LAB_DIR } from "../lab/lib.ts";
-import { montarPrompt } from "./prompt.ts";
+import { type FeatureCandidatos, montarPrompt, montarPromptEstrategia } from "./prompt.ts";
 
 const MD = await Deno.readTextFile(`${LAB_DIR}/../prompts/suite-review.md`);
 
@@ -54,4 +54,35 @@ Deno.test("braço baseline: não herda nada do prompt de revisão", () => {
 Deno.test("se o prompt publicado mudar e a adaptação não casar, falha em vez de medir outro prompt", () => {
   assertThrows(() => montarPrompt("playbook", MD.replace("Primeiro o relatório.", "Relatório antes."), "/x"), Error, "prompts/suite-review.md mudou");
   assertThrows(() => montarPrompt("metodo", MD.replace("usando o testing-playbook", "com o testing-playbook"), "/x"), Error, "prompts/suite-review.md mudou");
+});
+
+// --- segunda medição: decisões de estratégia
+
+const MD2 = await Deno.readTextFile(`${LAB_DIR}/../prompts/test-strategy.md`);
+const F: FeatureCandidatos = JSON.parse(await Deno.readTextFile(`${LAB_DIR}/estrategia/candidatos.json`));
+
+Deno.test("estratégia: os três braços recebem os mesmos candidatos e o mesmo formato, e nenhum recebe o gabarito", () => {
+  for (const braco of ["playbook", "metodo", "baseline"] as const) {
+    const p = montarPromptEstrategia(braco, MD2, "/tmp/norma/testing-playbook", F);
+    for (const c of F.candidatos) assert(p.includes(`${c.id}. ${c.texto}`), `${braco}: falta ${c.id}`);
+    assert(p.includes("decisoes.json") && p.includes(F.feature));
+    assert(!/<caminho|\[nome\]|\[linguagens|\[descrever|Saída obrigatória/.test(p), `${braco}: sobrou placeholder ou a saída do prompt original`);
+    assert(!/"classes"|"regras"|Isca:/.test(p), `${braco}: o prompt carrega conteúdo do gabarito`);
+  }
+});
+
+Deno.test("estratégia: só o braço playbook cita a norma", () => {
+  const com = montarPromptEstrategia("playbook", MD2, "/tmp/norma/testing-playbook", F);
+  assert(com.includes("(/tmp/norma/testing-playbook/TESTING.md)") && com.includes("ABRA na norma"));
+  for (const braco of ["metodo", "baseline"] as const) {
+    const p = montarPromptEstrategia(braco, MD2, "/tmp/norma/testing-playbook", F);
+    assert(!/playbook|TESTING\.md|test-layers|test-value|quality-gates|\/tmp\/norma/.test(p), `${braco} ainda cita a norma`);
+  }
+  assert(montarPromptEstrategia("metodo", MD2, "/x", F).includes("BUG NOMEADO"), "o método tem de continuar inteiro");
+  assert(!montarPromptEstrategia("baseline", MD2, "/x", F).includes("BUG NOMEADO"));
+});
+
+Deno.test("estratégia: prompt publicado que muda sem a adaptação casar faz a medição falhar", () => {
+  assertThrows(() => montarPromptEstrategia("playbook", MD2.replace("Saída obrigatória:", "Saída:"), "/x", F), Error, "mudou");
+  assertThrows(() => montarPromptEstrategia("metodo", MD2.replace("Regras (do playbook):", "Regras da casa:"), "/x", F), Error, "mudou");
 });

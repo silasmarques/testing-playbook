@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## v1.6.0 — 2026-12-05 · medir a decisão, não só a revisão
+
+A medição existente só olhava a revisão de suíte, sobre uma cobaia sem banco nem provedor. O que a norma mais regula — o que testar, em que camada, real ou dublê — ficava sem medida (pendência da v1.5.0).
+
+### Medição
+
+- **Segunda tarefa: decisões de estratégia** (`deno task eval:estrategia`). Uma feature e 25 testes candidatos em [lab/estrategia/](lab/estrategia/candidatos.json); o avaliado decide classe, camada e real × dublê de cada um, com o prompt de [test-strategy](prompts/test-strategy.md), nos mesmos três braços. O script monta o prompt e pontua; não chama IA.
+- **O gabarito cita a regra de cada decisão**, e [decisoes.test.ts](eval/decisoes.test.ts) falha se a regra citada não existir na norma.
+- **Limite declarado:** este gabarito é a leitura da norma, não é provado por execução. A medição responde se a IA segue a norma, não se a norma está certa. Está dito no [lab/README.md](lab/README.md) e no README.
+
+Nenhuma regra da norma mudou nesta versão.
+
 ## v1.5.0 — 2026-12-05 · a norma é aberta, e a cobaia fica mais difícil
 
 A primeira medição depois da v1.4.0 mostrou um avaliado "com a norma" que leu só o começo do TESTING.md e nenhum módulo: o prompt citava a norma, mas não mandava abri-la. Esta versão trata disso.

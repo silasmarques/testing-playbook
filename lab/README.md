@@ -67,13 +67,32 @@ A revisão também traz `norma_lida`: os arquivos da norma que o avaliado **decl
 
 Como ler: **defeituosos detectados** (quanto do problema foi visto), **bons condenados** (falso positivo — uma revisão que manda apagar tudo não ganha), **veredicto dentro do aceito** e **lacunas apontadas**. A pontuação é determinística e testada ([../eval/score.test.ts](../eval/score.test.ts)); a resposta da IA não é — uma execução é uma amostra, não um resultado.
 
+## A segunda medição: decisões de estratégia (fora do CI)
+
+A cobaia não tem banco nem provedor externo, então a revisão de suíte não olha para o que a norma mais regula: **o que testar, em que camada, com dependência real ou dublê**. Para isso existe [estrategia/](estrategia/candidatos.json): uma feature (aplicar cupom no carrinho) e 25 testes candidatos — 13 que valem, 12 que não valem (vaidade, duplicata em camada mais cara, teste do mock, teste do framework), com duas iscas que parecem ruins e são boas.
+
+O avaliado recebe o prompt de [estratégia de teste](../prompts/test-strategy.md) mais a lista, e devolve um JSON com classe, camada e real × dublê de cada candidato. Os três braços são os mesmos.
+
+```bash
+deno task eval:estrategia --prompt-only --arm playbook   # imprime o prompt; rode em qualquer IA
+deno task eval:estrategia --score decisoes.json          # pontua o que ela escreveu
+```
+
+Este script não chama IA nenhuma: só monta o prompt e pontua.
+
+**O gabarito daqui é de outra natureza.** O da cobaia é demonstrado por mutação; [estrategia/gabarito.json](estrategia/gabarito.json) é a **leitura da norma**: cada decisão cita a regra que a sustenta, e [../eval/decisoes.test.ts](../eval/decisoes.test.ts) falha se a regra citada não existir. Portanto esta medição responde "a IA com o playbook decide como a norma manda?" — **conformidade** — e não "a norma manda certo?". Onde a diferença entre braços for só de grau (obrigatório × recomendado), ela mostra a convenção da casa sendo seguida, não um erro evitado.
+
+Como ler: **valem reconhecidos**, **não valem rejeitados** (aceitar vaidade é o erro que a norma mais combate), **classe dentro do aceito**, **camada dentro do aceito** e **real × dublê** (só nos candidatos em que a norma decide).
+
 ## Limites
+
+- **O gabarito de estratégia é julgamento, não prova.** Foi escrito por quem escreveu a norma, a partir dela. Um avaliado que discorda com bom argumento perde ponto do mesmo jeito; leia a justificativa antes de concluir.
 
 - **Nenhum resultado de medição com IA é publicado aqui.** Um número desses vale para um modelo, num dia, numa execução; num repositório público ele seria lido como resultado do playbook. Rode a medição no seu contexto e tire a sua conclusão.
 - **Os bugs foram escolhidos por quem escreveu a suíte.** "10 de 18" não é taxa de escape: é o resultado desta lista. Outra lista daria outro número — o placar já foi 3 em 8, 6 em 12 e 9 em 17; o décimo bug que escapa foi achado pelos próprios avaliados da medição. O que o laboratório prova é que suíte verde com cobertura alta **pode** deixar passar bug grave, e mostra como.
 - **O script não isola o seu ambiente.** Instruções globais da ferramenta (um arquivo de regras que já cita o playbook, por exemplo) chegam aos três braços e contaminam `metodo` e `baseline`. Para comparar de verdade, rode num ambiente sem elas.
 - **A cobaia é fácil para um modelo atual.** Ela demonstra bem a tese (cobertura alta, bugs passando), mas discrimina pouco entre revisões boas: para comparar com e sem playbook, precisa de defeitos mais sutis.
-- A cobaia é pequena e sem banco: prova qualidade de teste, não escolha de camada nem integração real.
+- A cobaia é pequena e sem banco: prova qualidade de teste, não escolha de camada nem integração real. A medição de estratégia olha para isso, mas no papel: nenhum dos 25 candidatos é executado.
 - Gabarito e cobaia foram escritos juntos. A prova garante que são coerentes entre si e com a execução, não que cobrem todo tipo de teste ruim.
 - O casamento de lacunas é por função + palavras-chave: pode perder uma lacuna descrita com outras palavras, e não dá crédito a lacuna real que o gabarito não conhece. Leia a resposta antes de concluir — e, se ela apontar um bug que escapa de verdade, ele entra no gabarito.
 

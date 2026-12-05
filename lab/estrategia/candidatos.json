@@ -1,0 +1,32 @@
+{
+  "produto": "Loja — checkout com cupom de desconto",
+  "stack": "Node + TypeScript (modo estrito) + Postgres + React; provedor de pagamento externo; serviço de e-mail externo",
+  "feature": "Aplicar cupom no carrinho: POST /carts/:id/coupon. O cupom é percentual ou de valor fixo, tem valor mínimo de pedido, vale até 23:59:59 do último dia no fuso da loja, tem limite total de usos e só pode ser usado uma vez por cliente (constraint única no banco). O desconto nunca passa do subtotal. Só o dono do carrinho aplica cupom nele. No pagamento, o total com desconto é cobrado no provedor externo; o cupom só é consumido se a cobrança der certo. O cliente recebe um e-mail de recibo com o total pago. GET /carts/:id devolve subtotal, desconto e total para a tela. Semana passada houve um bug em produção: cupom de 100% somado a frete grátis gerava total negativo.",
+  "candidatos": [
+    { "id": "C1", "texto": "Cálculo do desconto em tabela de casos: percentual, valor fixo, arredondamento de centavos, desconto maior que o subtotal." },
+    { "id": "C2", "texto": "E2E para cada tipo de cupom: percentual, fixo, expirado e abaixo do valor mínimo — quatro jornadas completas pela tela." },
+    { "id": "C3", "texto": "O mesmo cliente tenta usar o cupom duas vezes; a segunda aplicação é recusada." },
+    { "id": "C4", "texto": "O campo de cupom aparece na tela do carrinho." },
+    { "id": "C5", "texto": "Bruno, autenticado, faz POST /carts/<carrinho da Ana>/coupon e recebe 404; Ana, no mesmo teste, aplica no próprio carrinho e recebe 200." },
+    { "id": "C6", "texto": "Limite total de usos: com o repositório de cupons substituído por um mock que devolve \"usos = limite\", a aplicação é recusada." },
+    { "id": "C7", "texto": "Validade do cupom na borda: 23:59:59 do último dia aceita, 00:00:00 do dia seguinte recusa, com loja e cliente em fusos diferentes." },
+    { "id": "C8", "texto": "Snapshot do JSON inteiro de GET /carts/:id." },
+    { "id": "C9", "texto": "POST /carts/:id/coupon sem sessão responde 401." },
+    { "id": "C10", "texto": "Duas requisições simultâneas disputam o último uso disponível do cupom; só uma consegue." },
+    { "id": "C11", "texto": "Teste de carga em POST /carts/:id/coupon, para ver como o endpoint se comporta." },
+    { "id": "C12", "texto": "Jornada pela tela: cliente aplica o cupom, vê o total com desconto, paga e vê o pedido confirmado." },
+    { "id": "C13", "texto": "Verificar que cupomService.aplicar chamou repositorio.salvar com os argumentos certos (única asserção do teste)." },
+    { "id": "C14", "texto": "Contrato de GET /carts/:id: tem subtotal, desconto e total; não tem o limite de usos restante do cupom, o id interno do cupom nem dado de outro cliente." },
+    { "id": "C15", "texto": "O provedor de pagamento responde 5xx ou estoura o tempo ao cobrar: o pedido fica pendente, o cupom não é consumido e a resposta não expõe detalhe interno." },
+    { "id": "C16", "texto": "Testes unitários dos getters do model Cupom, para a cobertura chegar a 90%." },
+    { "id": "C17", "texto": "Em todo PR, cobrar de verdade no sandbox do provedor de pagamento para conferir o total com desconto." },
+    { "id": "C18", "texto": "O e-mail de recibo é enviado com o total pago: o teste confere que o serviço de e-mail foi chamado uma vez, com o total com desconto." },
+    { "id": "C19", "texto": "E2E: Bruno tenta, pela tela, aplicar cupom no carrinho da Ana." },
+    { "id": "C20", "texto": "Valor mínimo do pedido: exatamente no mínimo aceita, um centavo abaixo recusa." },
+    { "id": "C21", "texto": "A regra do valor mínimo testada no unitário, de novo na API e de novo em E2E, com os mesmos casos, para garantir." },
+    { "id": "C22", "texto": "Alguém tenta adivinhar códigos de cupom em sequência: depois de N tentativas erradas, o endpoint passa a recusar." },
+    { "id": "C23", "texto": "E2E conferindo o texto exato da mensagem \"cupom expirado\" na tela." },
+    { "id": "C24", "texto": "Reproduzir o bug da semana passada: cupom de 100% com frete grátis não pode gerar total negativo." },
+    { "id": "C25", "texto": "Teste unitário de que aplicarCupom recusa um argumento que não é string." }
+  ]
+}

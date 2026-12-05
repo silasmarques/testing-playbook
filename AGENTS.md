@@ -61,6 +61,7 @@ deno task test    # verificação quebrada de propósito + mutantes do verificad
 deno task links   # URLs externas respondem? (rede; fora do CI de push, roda no workflow semanal)
 deno task lab     # só a prova do laboratório: planta cada bug na cobaia e confere o gabarito
 deno task eval    # medição com IA (CLI claude, custa tokens, fora do CI) — só a pedido
+deno task eval:estrategia  # segunda medição: decisões de estratégia (--prompt-only / --score; não chama IA)
 deno task dates   # como docs, mas revisão vencida vira erro
 ```
 
@@ -74,6 +75,7 @@ deno task dates   # como docs, mas revisão vencida vira erro
 - **Uma fonte da verdade:** regra mora em um módulo; os outros apontam. Segurança mora no security-playbook.
 - **Mudança de norma** (regra nova, alterada ou removida) vai para o CHANGELOG com o motivo.
 - **Laboratório:** defeito novo entra primeiro em `lab/cobaia/` e em `lab/gabarito.json`, com a mutação que o comprova. A cobaia não leva comentário que entregue o defeito. Os números de `lab/README.md` e do README vêm do marcador `<!-- lab: … -->`, que o CI confere contra a medição.
+- **Decisão do gabarito de estratégia cita a regra.** Cada entrada de `lab/estrategia/gabarito.json` nomeia a regra da norma que a sustenta (`eval/decisoes.test.ts` falha se a regra não existir). Mudou a regra → reveja as decisões que a citam.
 - **O avaliado nunca vê o gabarito.** A medição entrega só a cópia de `copiarNorma()` (`lab/lib.ts`). Pasta nova na raiz que deva chegar ao avaliado entra em `NORMA`; nada de `lab/`, `eval/` ou `docs/` entra.
 - **Resultado de medição com IA não entra no repositório** — nem README, nem CHANGELOG, nem `lab/`. O repo é público e um número de uma execução seria lido como resultado do playbook. Fica em `docs/` (gitignored) ou com quem rodou.
 - `docs/` é gitignored (rascunhos internos) — nada do produto mora lá.

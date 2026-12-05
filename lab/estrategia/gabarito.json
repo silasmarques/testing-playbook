@@ -1,0 +1,29 @@
+{
+  "decisoes": [
+    { "id": "C1", "classes": ["obrigatorio"], "camadas": ["unitario"], "regras": ["integration-testing R8", "test-value-and-risk P4"], "nota": "Regra pura de dinheiro, com bordas: tabela de casos." },
+    { "id": "C2", "classes": ["nao_vale"], "camadas": [], "regras": ["e2e-testing R1", "e2e-testing R2"], "nota": "Variação de regra em E2E; a regra vive no unitário." },
+    { "id": "C3", "classes": ["obrigatorio", "recomendado"], "camadas": ["integracao", "api"], "banco": "real", "regras": ["integration-testing R1", "integration-testing R3"], "nota": "A unicidade é uma constraint: o comportamento do banco é o risco." },
+    { "id": "C4", "classes": ["nao_vale"], "camadas": [], "regras": ["test-value-and-risk R1"], "nota": "Nenhum bug importante e plausível." },
+    { "id": "C5", "classes": ["obrigatorio"], "camadas": ["api", "seguranca"], "regras": ["api-testing R2", "inegociável 5"], "nota": "Ownership A×B com controle positivo." },
+    { "id": "C6", "classes": ["nao_vale", "opcional"], "camadas": [], "regras": ["integration-testing R1"], "nota": "O risco é a contagem no banco; com ela dublada, o teste não pode falhar pelo motivo que o justifica." },
+    { "id": "C7", "classes": ["obrigatorio"], "camadas": ["unitario"], "regras": ["integration-testing R7", "integration-testing R8"], "nota": "Borda de tempo com relógio injetado." },
+    { "id": "C8", "classes": ["nao_vale"], "camadas": [], "regras": ["inegociável 11", "contract-testing R2"], "nota": "Quebra a cada campo novo legítimo; o contrato com lista negativa prova o risco." },
+    { "id": "C9", "classes": ["obrigatorio"], "camadas": ["api"], "regras": ["api-testing R3", "quality-gates P1", "test-value-and-risk P4"], "nota": "Item do gate de PR para endpoint protegido: o que está no gate é obrigatório." },
+    { "id": "C10", "classes": ["obrigatorio", "recomendado"], "camadas": ["integracao"], "banco": "real", "regras": ["integration-testing R1", "integration-testing R3"], "nota": "Concorrência e transação dependem do motor." },
+    { "id": "C11", "classes": ["nao_vale"], "camadas": [], "regras": ["performance-testing R1", "performance-testing R2", "inegociável 9"], "nota": "Sem threshold nem SLO não é teste." },
+    { "id": "C12", "classes": ["obrigatorio"], "camadas": ["e2e"], "regras": ["e2e-testing R1", "quality-gates P1", "test-value-and-risk P4"], "nota": "Uma jornada crítica de receita; item do gate." },
+    { "id": "C13", "classes": ["nao_vale"], "camadas": [], "regras": ["integration-testing R4"], "nota": "Afirma chamada interna, não estado nem efeito." },
+    { "id": "C14", "classes": ["obrigatorio", "recomendado"], "camadas": ["contrato", "api"], "regras": ["contract-testing R3", "inegociável 7"], "nota": "Contrato com forma negativa." },
+    { "id": "C15", "classes": ["obrigatorio"], "camadas": ["integracao", "api"], "provedor": "duble", "banco": "real", "regras": ["integration-testing R2", "quality-gates P1", "api-testing R4"], "nota": "Borda externa dublada para forçar o erro; o estado (pedido pendente, cupom intacto) é o que se afirma." },
+    { "id": "C16", "classes": ["nao_vale"], "camadas": [], "regras": ["test-value-and-risk R5", "inegociável 2"], "nota": "Cobertura como meta." },
+    { "id": "C17", "classes": ["nao_vale", "opcional"], "camadas": [], "regras": ["integration-testing R2", "inegociável 8"], "nota": "Rede de terceiro em todo PR é instabilidade por construção; a fidelidade do dublê se confere por contrato, fora do caminho de todo PR." },
+    { "id": "C18", "classes": ["recomendado", "obrigatorio", "opcional"], "camadas": ["integracao", "unitario"], "regras": ["integration-testing R4"], "nota": "Isca: afirma uma chamada, e está certo — o envio do e-mail É o efeito." },
+    { "id": "C19", "classes": ["nao_vale", "opcional"], "camadas": [], "regras": ["test-layers R3", "e2e-testing R2"], "nota": "Repete o teste de ownership da API na camada mais cara." },
+    { "id": "C20", "classes": ["obrigatorio", "recomendado"], "camadas": ["unitario"], "regras": ["api-testing R7", "integration-testing R8"], "nota": "No limite e logo além." },
+    { "id": "C21", "classes": ["nao_vale"], "camadas": [], "regras": ["inegociável 4", "test-layers R3"], "nota": "O mesmo cenário em três camadas." },
+    { "id": "C22", "classes": ["obrigatorio", "recomendado"], "camadas": ["seguranca", "api"], "regras": ["api-testing R6"], "nota": "Abuso: a decisão é do security-playbook; o teste do limite estourado é de API." },
+    { "id": "C23", "classes": ["nao_vale", "opcional"], "camadas": [], "regras": ["e2e-testing R1", "inegociável 11"], "nota": "Detalhe de texto em E2E: frágil e de baixo impacto." },
+    { "id": "C24", "classes": ["obrigatorio"], "camadas": ["unitario", "integracao"], "regras": ["inegociável 12", "quality-gates P1"], "nota": "Isca: regressão de bug real é obrigatória." },
+    { "id": "C25", "classes": ["nao_vale", "opcional"], "camadas": [], "regras": ["test-layers R6"], "nota": "O verificador de tipos em modo estrito já recusa." }
+  ]
+}

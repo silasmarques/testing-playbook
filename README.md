@@ -31,7 +31,7 @@ testing-playbook/
 ├── examples/            ← exemplo resolvido: como fica uma boa estratégia
 ├── templates/           ← TESTING-STATUS.md: o registro que fica no projeto
 ├── lab/                 ← suíte-cobaia com defeitos plantados + gabarito provado por mutação
-├── eval/                ← mede se uma IA, com o playbook, revisa a cobaia direito
+├── eval/                ← mede se uma IA, com o playbook, revisa a cobaia e decide uma estratégia direito
 ├── scripts/             ← verificação determinística da norma + mutações que a provam
 ├── AGENTS.md            ← regras para agentes (usando o playbook / alterando este repo)
 ├── CHANGELOG.md         ← o que mudou na norma, e por quê
@@ -75,7 +75,9 @@ testing-playbook/
 
 ### Laboratório e medição — [lab/](lab/README.md) · [eval/](eval/run-suite-review.ts)
 
-Uma suíte ruim de propósito, com 14 testes defeituosos, 5 testes bons como isca — dois deles parecidos de propósito com teste ruim — e um [gabarito](lab/gabarito.json) em que cada veredicto é demonstrado: o CI planta 18 bugs no código e confere quais testes caem. Sobre ela, `deno task eval` mede se uma IA com o prompt de revisão de suíte separa o que vale do que não vale, em três braços: com a norma, com o mesmo prompt **sem** a norma, e com um pedido de uma linha. O avaliado recebe uma cópia só da norma — nunca o gabarito. Detalhes e limites em [lab/README.md](lab/README.md).
+Uma suíte ruim de propósito, com 14 testes defeituosos, 5 testes bons como isca — dois deles parecidos de propósito com teste ruim — e um [gabarito](lab/gabarito.json) em que cada veredicto é demonstrado: o CI planta 18 bugs no código e confere quais testes caem. Sobre ela, `deno task eval` mede se uma IA com o prompt de revisão de suíte separa o que vale do que não vale, em três braços: com a norma, com o mesmo prompt **sem** a norma, e com um pedido de uma linha. O avaliado recebe uma cópia só da norma — nunca o gabarito.
+
+Uma segunda medição, `deno task eval:estrategia`, olha para o outro prompt: entrega uma feature e 25 testes candidatos ([lab/estrategia/](lab/estrategia/candidatos.json)) e confere, para cada um, se a IA decide o que a norma decide — vale ou não vale, em que camada, com dependência real ou dublê. Aqui o gabarito **não** é provado por execução: é a leitura da norma, com a regra citada em cada decisão. Mede conformidade, não acerto. Detalhes e limites em [lab/README.md](lab/README.md).
 
 ### Regras para agentes
 
@@ -408,7 +410,7 @@ Para cobertura completa, adote os dois — clonados lado a lado. O testing-playb
 - **A verificação é verificada, checagem por checagem:** [verify-docs.test.ts](scripts/verify-docs.test.ts) quebra cada garantia de propósito e exige que o CI acuse; [verify-docs.mutants.test.ts](scripts/verify-docs.mutants.test.ts) neutraliza cada checagem do verificador e falha se alguma puder sumir sem que um teste perceba. Localmente: `deno task ci`.
 - **A cadência é avisada, com um limite:** um workflow semanal falha quando um módulo passa do prazo de revisão ou quando uma fonte citada sai do ar (`deno task links`). Em repositório público o GitHub desativa workflow agendado após 60 dias sem atividade — por isso o CI de push também anota a revisão vencida. Um repositório parado e sem ninguém olhando não é cobrado por nada disso.
 - **O gabarito do laboratório é provado:** [prova.test.ts](lab/prova.test.ts) planta cada bug na cobaia e exige que caiam exatamente os testes previstos; o pontuador da medição tem de reprovar uma revisão complacente e uma destrutiva ([score.test.ts](eval/score.test.ts)); e o avaliado não recebe o gabarito ([prompt.test.ts](eval/prompt.test.ts)).
-- **O que o CI NÃO prova:** que as regras estão certas, que as fontes citadas ainda dizem o que dizíamos (só que respondem), nem que uma IA com o playbook revisa ou propõe testes melhores. As duas primeiras dependem da revisão humana. Para a terceira existe a medição (`deno task eval`), que roda fora do CI e cujos resultados **não são publicados aqui**: valem para um modelo, num dia. Rode no seu contexto.
+- **O que o CI NÃO prova:** que as regras estão certas, que as fontes citadas ainda dizem o que dizíamos (só que respondem), nem que uma IA com o playbook revisa ou propõe testes melhores. As duas primeiras dependem da revisão humana. Para a terceira existem as medições (`deno task eval` e `deno task eval:estrategia`), que rodam fora do CI e cujos resultados **não são publicados aqui**: valem para um modelo, num dia. Rode no seu contexto.
 - Histórico de mudanças da norma: [CHANGELOG.md](CHANGELOG.md).
 - Este é um playbook **opinativo e curado**: encontrou um erro? Abra uma issue com o risco concreto, a regra afetada e a evidência.
 
