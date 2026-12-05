@@ -16,7 +16,7 @@ Não é uma coletânea de boas práticas nem um gerador de cobertura inflada: é
 
 **Por que isso importa, demonstrado:** no [laboratório](lab/README.md) deste repositório há uma suíte com **19 testes verdes, 94% de cobertura de linhas, e 10 de 18 bugs plantados passam** sem nenhum teste perceber — cinco deles com um teste de nome certo que não consegue falhar. O CI planta cada bug e confere. (Os bugs foram escolhidos por quem escreveu a suíte: o número ilustra a tese, não é taxa de escape de suíte nenhuma.) <!-- lab: {"testes":19,"defeituosos":14,"uteis":9,"bugs":18,"escapam":10,"lacunas":6,"cobertura":94} -->
 
-**Neste README:** [O que tem dentro](#-o-que-tem-dentro) · [Como usar](#-como-usar--passo-a-passo) · [Princípios de design](#-princípios-de-design) · [Manutenção e garantias](#-manutenção-e-garantias) · [Playbook companheiro](#playbook-companheiro) · [Licença](#-licença)
+**Neste README:** [O que tem dentro](#-o-que-tem-dentro) · [Como usar](#-como-usar--passo-a-passo) · [Como funciona por dentro](#-como-funciona-por-dentro) · [Princípios de design](#-princípios-de-design) · [Manutenção e garantias](#-manutenção-e-garantias) · [Playbook companheiro](#playbook-companheiro) · [Licença](#-licença)
 
 ---
 
@@ -388,6 +388,97 @@ As etapas são as mesmas; em vez de pedir, você lê o módulo indicado e respon
 Qualidade sem segurança é incompleta. Este playbook decide **o que testar, em que camada e com que evidência**. O [security-playbook](https://github.com/silasmarques/security-playbook) define **como desenvolver, revisar e testar superfícies de segurança**: RLS, auth, autorização, input hostil, secrets, prompt injection, abuso de agentes e afins.
 
 Para cobertura completa, adote os dois — clonados lado a lado. O testing-playbook referencia o security-playbook para segurança de teste em vez de duplicar regras, porque duas fontes da verdade viram divergência.
+
+---
+
+## 🔬 Como funciona por dentro
+
+A seção anterior é para quem **usa** o playbook num projeto. Esta explica como o repositório se sustenta: como a norma chega à IA, como ele confere a si mesmo e o que cada comando faz.
+
+### Como a norma chega à IA
+
+1. O bloco colado no arquivo de regras (Etapa 0.2) aponta para o [TESTING.md](TESTING.md).
+2. O TESTING.md é o **índice**: 13 inegociáveis e a tabela "vou testar X → leio Y". A regra que decide o caso difícil está no módulo, não nele.
+3. Os dois [prompts](prompts/) nomeiam os módulos e as regras a abrir antes de responder, e pedem que a resposta diga quais foram abertos. Sem isso, a IA tende a ler o começo do índice e responder de memória.
+
+### Como o repositório confere a si mesmo
+
+São três níveis, cada um vigiando o anterior:
+
+| Nível | Arquivo | O que faz |
+|---|---|---|
+| 1. Verificador | [verify-docs.ts](scripts/verify-docs.ts) | Lê a norma e acusa link ou âncora quebrados, frontmatter inválido, referência a regra que não existe, contagem anunciada errada, módulo fora do roteamento, URL fora de `sources` e módulo com commit mais novo que o `last-review` |
+| 2. Mutações | [verify-docs.test.ts](scripts/verify-docs.test.ts) | Quebra a norma de propósito, uma garantia por vez, numa cópia, e exige que o verificador acuse |
+| 3. Mutantes do verificador | [verify-docs.mutants.test.ts](scripts/verify-docs.mutants.test.ts) | Desliga cada checagem do verificador e falha se a suíte do nível 2 continuar verde |
+
+Em paralelo, [verify-links.ts](scripts/verify-links.ts) confere se as URLs citadas respondem. Depende de rede, então fica fora do CI de push e roda no workflow semanal.
+
+### Como o laboratório prova o gabarito
+
+1. [lab/cobaia/](lab/cobaia/) é um serviço pequeno com uma suíte ruim de propósito, toda verde.
+2. [lab/gabarito.json](lab/gabarito.json) diz o veredicto de cada teste, os bugs que cada um pega e os riscos sem teste.
+3. [prova.test.ts](lab/prova.test.ts) planta cada bug numa cópia da cobaia, roda a suíte e exige que caiam **exatamente** os testes que o gabarito lista.
+4. Os números anunciados neste README e no [lab/README.md](lab/README.md) saem de um marcador que o CI compara com o que foi medido.
+
+### Como as medições com IA funcionam
+
+As duas rodam fora do CI e seguem o mesmo desenho. O que muda é a tarefa e a natureza do gabarito.
+
+| | `deno task eval` | `deno task eval:estrategia` |
+|---|---|---|
+| Tarefa | Revisar a suíte da cobaia | Decidir sobre 25 testes candidatos de uma feature |
+| Prompt usado | [suite-review](prompts/suite-review.md) | [test-strategy](prompts/test-strategy.md) |
+| Gabarito | Provado por execução (mutação) | Leitura da norma, com a regra citada em cada decisão |
+| O que responde | A IA separa teste bom de teste ruim? | A IA decide como a norma manda? (conformidade) |
+| Chama IA | Sim, pela CLI `claude`; ou à mão | Não: imprime o prompt e pontua a resposta |
+
+Os três braços, nas duas:
+
+- `playbook`: o prompt mais uma cópia só da norma.
+- `metodo`: o mesmo prompt, sem a norma. A diferença para `playbook` é o que a norma acrescenta.
+- `baseline`: um pedido de uma linha. A diferença para `metodo` é o que o prompt acrescenta.
+
+O caminho que serve para qualquer IA, nas duas medições:
+
+```bash
+deno task eval --prompt-only --arm playbook        # 1. imprime o prompt do braço
+#                                                    2. rode o prompt na IA; ela escreve um JSON
+deno task eval --score revisao.json                # 3. pontua, sem chamar IA
+
+deno task eval:estrategia --prompt-only --arm playbook
+deno task eval:estrategia --score decisoes.json
+```
+
+Três cuidados valem para ambas:
+
+- **O avaliado nunca vê o gabarito.** Ele recebe uma cópia de `TESTING.md`, `strategy/`, `playbooks/`, `prompts/`, `examples/` e `templates/`, e um teste falha se algo de `lab/` ou `eval/` entrar.
+- **A pontuação é determinística e testada; a resposta da IA não é.** Uma execução é uma amostra. Rode os três braços mais de uma vez.
+- **Resultado não é publicado aqui.** Um número de uma execução seria lido como resultado do playbook. Vale para um modelo, num dia, no ambiente de quem rodou.
+
+Detalhes, limites e como ler cada placar: [lab/README.md](lab/README.md).
+
+### Comandos
+
+Requer [Deno](https://deno.com/) 2.
+
+| Comando | O que faz | Onde roda |
+|---|---|---|
+| `deno task ci` | Verificador, tipos e todos os testes | Local e CI de push |
+| `deno task docs` | Só o verificador da norma | Local e CI de push |
+| `deno task test` | Mutações, mutantes do verificador, prova do laboratório e pontuadores | Local e CI de push |
+| `deno task lab` | Só a prova do laboratório | Local |
+| `deno task dates` | Como `docs`, mas revisão vencida vira erro | Workflow semanal |
+| `deno task links` | URLs citadas respondem? (usa rede) | Workflow semanal |
+| `deno task eval` | Medição da revisão de suíte (custa tokens) | À mão |
+| `deno task eval:estrategia` | Medição das decisões de estratégia | À mão |
+
+### O que mudou nas últimas versões
+
+- **v1.4.0, auditoria independente.** O verificador passou a conferir âncoras, toda referência a regra e o `last-review` contra o git. Contradições da norma foram resolvidas e a medição deixou de vazar o gabarito.
+- **v1.5.0, a norma é aberta.** Os prompts passaram a nomear os módulos a abrir. A cobaia ganhou defeitos sutis e iscas que parecem defeito.
+- **v1.6.0, medir a decisão.** Entrou a segunda medição, sobre decisões de estratégia, com o limite declarado: ela mede conformidade com a norma, não se a norma está certa.
+
+O motivo de cada mudança está no [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
