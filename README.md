@@ -32,7 +32,7 @@ testing-playbook/
 ├── templates/           ← TESTING-STATUS.md: o registro que fica no projeto
 ├── lab/                 ← suíte-cobaia com defeitos plantados + gabarito provado por mutação
 ├── eval/                ← mede se uma IA, com o playbook, revisa a cobaia e decide uma estratégia direito
-├── scripts/             ← verificação determinística da norma + mutações que a provam
+├── scripts/             ← verificação da norma e do TESTING-STATUS do seu projeto + mutações que as provam
 ├── AGENTS.md            ← regras para agentes (usando o playbook / alterando este repo)
 ├── CHANGELOG.md         ← o que mudou na norma, e por quê
 └── .github/workflows/   ← CI: verify-docs + mutações, gitleaks, cadência de revisão
@@ -176,7 +176,7 @@ Para a Agenda, o resultado esperado é uma tabela curta como esta:
 | Lembrete por e-mail com horário errado | Médio | Média | Automatizar em uma camada leve |
 | Cor do botão "Cancelar" fora do padrão | Baixo | Baixa | Não automatizar |
 
-Guarde o mapa no projeto: copie [templates/TESTING-STATUS.md](templates/TESTING-STATUS.md) para a raiz como `TESTING-STATUS.md` e preencha a tabela **Mapa de riscos**. As colunas "Teste que prova" e "Visto falhar em" começam vazias — é normal, e é o que as etapas 2 a 4 vão preencher. Esse arquivo é a entrada das próximas etapas e a IA passa a lê-lo antes de propor testes.
+Guarde o mapa no projeto: copie [templates/TESTING-STATUS.md](templates/TESTING-STATUS.md) para a raiz como `TESTING-STATUS.md`, apague as linhas de exemplo e preencha a tabela **Mapa de riscos**. As colunas "Teste que prova" e "Visto falhar em" começam vazias — é normal, e é o que as etapas 2 a 4 vão preencher. Esse arquivo é a entrada das próximas etapas e a IA passa a lê-lo antes de propor testes.
 
 ### Etapa 2 — Revisar a suíte que já existe
 
@@ -335,6 +335,18 @@ O valor do documento está em duas linhas: **riscos aceitos conscientemente** e 
 - **A cada trimestre, ou quando a suíte ficar lenta ou instável:** repita a Etapa 2 no trecho que mais mudou.
 - **Teste instável:** não é reexecutado até passar. Ou é consertado na causa (espera fixa, ordem, relógio — [test-layers](strategy/test-layers.md) P3), ou é apagado. Enquanto isso, fica listado no `TESTING-STATUS.md`.
 - **`TESTING-STATUS.md`:** atualizado a cada revisão e a cada risco aceito. Linha do mapa com "Visto falhar em" vazio é teste que ainda não provou nada.
+- **Confira o registro, não confie nele:** registro que ninguém confere apodrece — o teste é renomeado e a linha continua apontando para o arquivo antigo. Na raiz do projeto (requer [Deno](https://deno.com/) 2):
+
+  ```bash
+  deno run --allow-read --allow-run=git <caminho-do-clone>/testing-playbook/scripts/verify-status.ts --git
+  ```
+
+  | Categoria | Exemplos | Efeito |
+  |---|---|---|
+  | **Erro**: o registro está errado | Arquivo de teste citado não existe · data inválida ou no futuro · risco aceito sem dono ou sem data de revisão · teste instável sem decisão · performance sem SLO · linha de exemplo do template esquecida | Sai com código 1 |
+  | **Dívida**: o registro está certo e mostra algo por fazer | Risco de impacto alto sem teste · teste nunca visto falhar · arquivo de teste alterado depois de visto falhar (`--git`) · revisão de risco aceito vencida · última revisão de suíte há mais de um trimestre | Aviso; com `--strict`, sai com código 1 |
+
+  No CI do projeto, rode sem `--strict`: dívida que vira erro só pela passagem do tempo quebra o build por motivo alheio ao diff. Use `--strict` antes de um release. Com `--github` os avisos viram anotações do GitHub Actions, e `--git` precisa de histórico completo (`fetch-depth: 0`).
 - **A prova envelhece:** teste visto falhar há um ano pode ter ficado incapaz de falhar num refactor. No código de risco alto, refaça o ritual quando a regra mudar — ou automatize-o com teste de mutação ([test-value-and-risk](strategy/test-value-and-risk.md) P5).
 - **Mapa de riscos (Etapa 1):** revise quando entrar integração nova, meio de pagamento novo ou mudança de modelo de permissão.
 - **Playbook:** `git pull` nos dois clones; o [CHANGELOG](CHANGELOG.md) diz o que mudou na norma.
@@ -356,7 +368,7 @@ Cada parte do playbook tem um momento em que entra. Se alguma linha nunca foi us
 | [performance-testing](playbooks/performance-testing.md) | Etapa 4 | Endpoint caro tem threshold ligado a um SLO |
 | [test-strategy](prompts/test-strategy.md) | Etapa 3 | Estratégia existe antes do código da feature |
 | [suite-review](prompts/suite-review.md) | Etapas 2, 8 | A suíte já teve testes apagados por veredicto |
-| [TESTING-STATUS](templates/TESTING-STATUS.md) | Etapas 1, 2, 6, 8 | O arquivo existe na raiz do projeto e não está parado há meses |
+| [TESTING-STATUS](templates/TESTING-STATUS.md) | Etapas 1, 2, 6, 8 | O arquivo existe na raiz do projeto e passa no [verify-status](scripts/verify-status.ts) |
 | [exemplo resolvido](examples/test-strategy-share-link.md) | Etapas 0, 3 | Você compara a resposta da IA com ele |
 | [laboratório](lab/README.md) | Etapa 2 | Você reconhece na sua suíte os defeitos de lá |
 | [security-playbook](https://github.com/silasmarques/security-playbook) | Etapas 1, 4 | Risco de segurança é roteado para lá |
@@ -412,6 +424,10 @@ São três níveis, cada um vigiando o anterior:
 | 3. Mutantes do verificador | [verify-docs.mutants.test.ts](scripts/verify-docs.mutants.test.ts) | Desliga cada checagem do verificador e falha se a suíte do nível 2 continuar verde |
 
 Em paralelo, [verify-links.ts](scripts/verify-links.ts) confere se as URLs citadas respondem. Depende de rede, então fica fora do CI de push e roda no workflow semanal.
+
+O mesmo desenho vale para [verify-status.ts](scripts/verify-status.ts), o verificador que roda **no seu projeto**: [verify-status.test.ts](scripts/verify-status.test.ts) parte de um registro válido e quebra uma coisa por vez, e o nível 3 desliga cada checagem dele também. Um teste confere que o [template](templates/TESTING-STATUS.md) publicado tem as seções e colunas que o verificador lê, para os dois não se afastarem.
+
+O que esse verificador **não** prova: que o teste citado protege o risco, nem que ele foi mesmo visto falhar na data escrita. Ele prova que o registro é consistente e aponta para arquivos que existem.
 
 ### Como o laboratório prova o gabarito
 
@@ -469,6 +485,7 @@ Requer [Deno](https://deno.com/) 2.
 | `deno task lab` | Só a prova do laboratório | Local |
 | `deno task dates` | Como `docs`, mas revisão vencida vira erro | Workflow semanal |
 | `deno task links` | URLs citadas respondem? (usa rede) | Workflow semanal |
+| `deno run … scripts/verify-status.ts` | Confere o `TESTING-STATUS.md` (ver [Etapa 8](#etapa-8--manter-a-suíte-honesta)) | No projeto que adota o playbook |
 | `deno task eval` | Medição da revisão de suíte (custa tokens) | À mão |
 | `deno task eval:estrategia` | Medição das decisões de estratégia | À mão |
 
@@ -477,6 +494,8 @@ Requer [Deno](https://deno.com/) 2.
 - **v1.4.0, auditoria independente.** O verificador passou a conferir âncoras, toda referência a regra e o `last-review` contra o git. Contradições da norma foram resolvidas e a medição deixou de vazar o gabarito.
 - **v1.5.0, a norma é aberta.** Os prompts passaram a nomear os módulos a abrir. A cobaia ganhou defeitos sutis e iscas que parecem defeito.
 - **v1.6.0, medir a decisão.** Entrou a segunda medição, sobre decisões de estratégia, com o limite declarado: ela mede conformidade com a norma, não se a norma está certa.
+
+- **v1.7.0, o registro é conferido.** Entrou o verificador do `TESTING-STATUS.md`, que roda no projeto que adota o playbook.
 
 O motivo de cada mudança está no [CHANGELOG.md](CHANGELOG.md).
 
@@ -498,7 +517,7 @@ O motivo de cada mudança está no [CHANGELOG.md](CHANGELOG.md).
 - **Cadência de revisão:** playbooks a cada trimestre (ferramentas e práticas mudam); estratégia ao menos 1×/ano ou quando surgir mudança relevante no modelo de qualidade adotado.
 - **A norma é verificada como código:** todo push roda [o CI](.github/workflows/ci.yml) — links (arquivos, pastas e âncoras, inclusive os que apontam para o security-playbook), frontmatter, toda referência a regra (`[viola R3]`, `(R1, R7)`, `módulo P1`, `inegociável 13`), contagens anunciadas, roteamento sem módulo órfão, URL citada fora de `sources`, limites de tamanho — e secret scan via gitleaks.
 - **Módulo alterado sem revisão é erro:** o CI compara o `last-review` de cada módulo com a data do último commit que o tocou.
-- **A verificação é verificada, checagem por checagem:** [verify-docs.test.ts](scripts/verify-docs.test.ts) quebra cada garantia de propósito e exige que o CI acuse; [verify-docs.mutants.test.ts](scripts/verify-docs.mutants.test.ts) neutraliza cada checagem do verificador e falha se alguma puder sumir sem que um teste perceba. Localmente: `deno task ci`.
+- **A verificação é verificada, checagem por checagem:** [verify-docs.test.ts](scripts/verify-docs.test.ts) quebra cada garantia de propósito e exige que o CI acuse; [verify-docs.mutants.test.ts](scripts/verify-docs.mutants.test.ts) neutraliza cada checagem dos dois verificadores (o da norma e o do `TESTING-STATUS.md`) e falha se alguma puder sumir sem que um teste perceba. Localmente: `deno task ci`.
 - **A cadência é avisada, com um limite:** um workflow semanal falha quando um módulo passa do prazo de revisão ou quando uma fonte citada sai do ar (`deno task links`). Em repositório público o GitHub desativa workflow agendado após 60 dias sem atividade — por isso o CI de push também anota a revisão vencida. Um repositório parado e sem ninguém olhando não é cobrado por nada disso.
 - **O gabarito do laboratório é provado:** [prova.test.ts](lab/prova.test.ts) planta cada bug na cobaia e exige que caiam exatamente os testes previstos; o pontuador da medição tem de reprovar uma revisão complacente e uma destrutiva ([score.test.ts](eval/score.test.ts)); e o avaliado não recebe o gabarito ([prompt.test.ts](eval/prompt.test.ts)).
 - **O que o CI NÃO prova:** que as regras estão certas, que as fontes citadas ainda dizem o que dizíamos (só que respondem), nem que uma IA com o playbook revisa ou propõe testes melhores. As duas primeiras dependem da revisão humana. Para a terceira existem as medições (`deno task eval` e `deno task eval:estrategia`), que rodam fora do CI e cujos resultados **não são publicados aqui**: valem para um modelo, num dia. Rode no seu contexto.

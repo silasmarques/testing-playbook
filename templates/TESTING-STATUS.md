@@ -17,7 +17,9 @@ O que não pode quebrar. Toda estratégia de feature e toda revisão de suíte c
 
 - **Teste que prova:** o arquivo e o nome do teste. "Tem cobertura" não vale.
 - **Visto falhar em:** a data em que a regra foi quebrada de propósito e o teste ficou vermelho (inegociável 13). Em branco = nunca foi provado. A data envelhece: se a regra ou o teste mudaram depois dela, prove de novo (ou rode teste de mutação nesse trecho — `test-value-and-risk` P5).
-- Linha com "nenhum — lacuna" é dívida explícita: ou ganha teste, ou vai para "Riscos aceitos".
+- Linha com "nenhum — lacuna" é dívida explícita: ou ganha teste, ou vai para "Riscos aceitos" — e aí a célula passa a dizer "nenhum — risco aceito".
+- **Datas** em todo o arquivo: `AAAA-MM-DD`. Apague as linhas de exemplo ao preencher.
+- **Confira o registro** com o verificador do playbook, na raiz do projeto (requer Deno): `deno run --allow-read --allow-run=git <caminho-do-clone>/testing-playbook/scripts/verify-status.ts --git`. Ele acusa arquivo de teste que não existe mais, data inválida, risco aceito sem dono e teste alterado depois de visto falhar. Não altere os títulos das seções nem os cabeçalhos das tabelas: é por eles que o verificador lê o arquivo.
 
 ## Última revisão de suíte
 

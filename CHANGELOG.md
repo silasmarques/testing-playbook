@@ -1,5 +1,25 @@
 # Histórico de versões
 
+## v1.7.0 — 2026-12-05 · o registro é conferido
+
+O `TESTING-STATUS.md` é a entrada de toda estratégia e de toda revisão, e nada o conferia: um teste renomeado deixava a linha do mapa apontando para um arquivo que não existe, e ninguém ficava sabendo.
+
+### Novo
+
+- **[verify-status.ts](scripts/verify-status.ts)**, que roda no projeto que adota o playbook. Separa duas coisas: **erro** (o registro está errado: arquivo de teste inexistente, data inválida ou futura, risco aceito sem dono, instável sem decisão, performance sem SLO, exemplo do template esquecido) e **dívida** (o registro está certo e mostra algo por fazer: risco alto sem teste, teste nunca visto falhar, teste alterado depois de visto falhar, revisão vencida). Dívida é aviso; com `--strict`, erro. O padrão é avisar porque dívida que vira erro só pela passagem do tempo quebra o CI por motivo alheio ao diff.
+- Cada checagem tem um caso que a quebra em [verify-status.test.ts](scripts/verify-status.test.ts), e o teste de mutantes do verificador passa a cobrir os dois verificadores.
+
+### Template
+
+- **Convenção nova: "nenhum — risco aceito"** na coluna "Teste que prova", para o risco que foi para a tabela de riscos aceitos. Antes a linha continuava como lacuna, e um risco aceito conscientemente era indistinguível de um esquecido.
+- O template passa a dizer o formato das datas, a mandar apagar as linhas de exemplo e a avisar que títulos e cabeçalhos são lidos pelo verificador.
+
+### Limite declarado
+
+O verificador não prova que o teste citado protege o risco, nem que ele foi visto falhar na data escrita. Prova consistência e que os arquivos existem. O envelhecimento (`--git`) olha só o arquivo de teste: se a regra de produção mudou e o teste não, ele não percebe.
+
+Nenhuma regra da norma mudou nesta versão.
+
 ## v1.6.0 — 2026-12-05 · medir a decisão, não só a revisão
 
 A medição existente só olhava a revisão de suíte, sobre uma cobaia sem banco nem provedor. O que a norma mais regula — o que testar, em que camada, real ou dublê — ficava sem medida (pendência da v1.5.0).

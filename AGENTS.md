@@ -63,11 +63,13 @@ deno task lab     # só a prova do laboratório: planta cada bug na cobaia e con
 deno task eval    # medição com IA (CLI claude, custa tokens, fora do CI) — só a pedido
 deno task eval:estrategia  # segunda medição: decisões de estratégia (--prompt-only / --score; não chama IA)
 deno task dates   # como docs, mas revisão vencida vira erro
+# scripts/verify-status.ts não tem task: roda no projeto que adota o playbook, contra o TESTING-STATUS.md dele
 ```
 
 ### Regras da casa
 
-- **Garantia anunciada tem teste que falha.** Verificação nova em `scripts/verify-docs.ts` entra junto com a mutação correspondente em `scripts/verify-docs.test.ts` — e `verify-docs.mutants.test.ts` cobra: ele neutraliza cada `errors.push` e falha se a suíte continuar verde. Por isso cada `errors.push` fica numa linha só.
+- **Garantia anunciada tem teste que falha.** Verificação nova em `scripts/verify-docs.ts` entra junto com a mutação correspondente em `scripts/verify-docs.test.ts` — e `verify-docs.mutants.test.ts` cobra: ele neutraliza cada `errors.push` e falha se a suíte continuar verde. Por isso cada `errors.push` fica numa linha só. Vale igual para `scripts/verify-status.ts` e `verify-status.test.ts`.
+- **Template e verificador andam juntos.** Mudou título de seção ou cabeçalho de tabela em `templates/TESTING-STATUS.md` → ajuste `scripts/verify-status.ts` (um teste falha se o template perder algo que o verificador lê).
 - **Afirmação factual tem fonte conferida.** Número, percentual ou comportamento de ferramenta só entra com a fonte oficial aberta e lida no dia; a URL vai em `sources`. "Todo mundo sabe" não entra.
 - **Mudou um módulo → atualize `last-review`**, e só depois de reabrir as `sources` dele (`deno task links` confere que respondem; o que dizem, você lê). O CI recusa módulo com commit mais novo que o `last-review`. URL citada no corpo do módulo entra em `sources`.
 - **Referência a regra é verificável:** `[viola R3]`, `(R1, R7)` ou `<módulo> R3`. Texto livre entre colchetes depois de "viola" quebra o CI.
