@@ -82,7 +82,8 @@ export function pontuar(g: Gabarito, r: Revisao): Placar {
 
   for (const l of g.lacunas) {
     const pistas = new RegExp(l.pistas, "i");
-    const achou = r.lacunas.some((x) => chave(x.funcao).includes(chave(l.funcao)) && pistas.test(x.risco));
+    const funcao = new RegExp(l.funcao, "i");
+    const achou = r.lacunas.some((x) => funcao.test(x.funcao) && pistas.test(x.risco));
     if (achou) placar.lacunas.achadas++; else placar.lacunas.perdidas.push(`${l.id} — ${l.risco}`);
   }
   return placar;

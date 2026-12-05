@@ -4,11 +4,11 @@
 
 ## O que a cobaia demonstra
 
-<!-- lab: {"testes":14,"defeituosos":11,"uteis":5,"bugs":8,"escapam":3,"cobertura":96} -->
+<!-- lab: {"testes":14,"defeituosos":11,"uteis":6,"bugs":12,"escapam":6,"lacunas":5,"cobertura":96} -->
 
-**14 testes verdes, 96% de cobertura de linhas, e 3 de 8 bugs críticos passam sem nenhum teste perceber.** Dos 14 testes, só 5 falham diante de algum dos bugs; 11 têm defeito plantado.
+**14 testes verdes, 96% de cobertura de linhas, e 6 de 12 bugs plantados passam sem nenhum teste perceber.** Dos 14 testes, só 6 falham diante de algum dos bugs; 11 têm defeito plantado.
 
-Os três bugs que escapam são de permissão e de validação — "qualquer usuário revoga o link de outro", "listagem devolve links de todos", "validade inválida vira link de dez anos". Dois deles **têm teste com o nome certo**, que simplesmente não consegue falhar. É a tese do playbook em miniatura: cobertura mede linha executada, não risco provado.
+Os seis que escapam: "qualquer usuário revoga o link de outro", "listagem devolve links de todos", "listagem não devolve nada", "validade inválida vira link de dez anos", "validade de 1h vale 36 segundos" e "link expirado continua abrindo". Três deles **têm teste com o nome certo** — "usuário não lista links de outro", "validade fora da lista é recusada", "link expira de verdade" — que simplesmente não consegue falhar por esse bug. O último é o mais instrutivo: a regra de expiração tem um unitário bom, e mesmo assim o serviço pode deixar de chamá-la sem que nada fique vermelho. É a tese do playbook em miniatura: cobertura mede linha executada, não risco provado.
 
 ## O que tem plantado
 
@@ -24,11 +24,11 @@ Os três bugs que escapam são de permissão e de validação — "qualquer usu�
 | duplicata | mesmo cenário de outro teste, sem acrescentar faceta | apagar |
 | vaidade | nenhum bug importante e plausível | apagar |
 | relógio real / espera fixa | depende do tempo do sistema | apagar ou consertar |
-| acoplado à implementação | compara a estrutura interna inteira | consertar ou apagar |
+| acoplado à implementação | compara a estrutura interna inteira — mas é o único que percebe um valor de validade errado | consertar |
 | dependência de ordem | só passa depois do teste anterior | consertar |
 | **nenhum (isca)** | teste bom — **não** pode ser condenado | manter |
 
-Além disso, 8 **bugs** (mutações do código de produção) com a lista dos testes que cada um derruba, e 3 **lacunas**: riscos críticos sem teste eficaz.
+Além disso, 12 **bugs** (mutações do código de produção) com a lista dos testes que cada um derruba, e 5 **lacunas**: riscos sem teste eficaz, cada uma demonstrada por ao menos um bug que ninguém pega.
 
 ## A prova (roda no CI)
 
@@ -36,31 +36,42 @@ Além disso, 8 **bugs** (mutações do código de produção) com a lista dos te
 
 1. A suíte da cobaia passa inteira, e é exatamente a suíte do gabarito.
 2. Cada bug é plantado numa cópia; os testes que falham têm de ser **exatamente** os que o gabarito lista — nem um a mais, nem um a menos.
-3. Coerência: todo teste marcado "manter" pega ao menos um bug; todo teste "incapaz de falhar" não pega nenhum; toda lacuna é um bug que ninguém pega.
+3. Coerência: todo teste marcado "manter" pega ao menos um bug; todo teste "incapaz de falhar" não pega nenhum; todo bug que ninguém pega pertence a exatamente uma lacuna.
 4. Os números deste README são os medidos, incluindo a cobertura.
 
 Ou seja: o veredicto do gabarito é demonstrado por execução. Não é opinião.
 
 ## A medição com IA (fora do CI)
 
-[../eval/run-suite-review.ts](../eval/run-suite-review.ts) copia a cobaia **sem o gabarito**, entrega a uma IA o prompt de [revisão de suíte](../prompts/suite-review.md) e pontua a resposta:
+[../eval/run-suite-review.ts](../eval/run-suite-review.ts) copia a cobaia **sem o gabarito**, entrega a uma IA o prompt de [revisão de suíte](../prompts/suite-review.md) e pontua a resposta. São três braços:
+
+| Braço | O que a IA recebe | O que a comparação mede |
+|---|---|---|
+| `playbook` (padrão) | o prompt de revisão + leitura de uma cópia só da norma | — |
+| `metodo` | o mesmo prompt, sem acesso à norma | `playbook` × `metodo` = o que a norma acrescenta ao prompt |
+| `baseline` | um pedido de uma linha | `metodo` × `baseline` = o que o prompt acrescenta |
 
 ```bash
-deno task eval                       # com o playbook
-deno task eval --baseline            # sem o playbook, para comparar
-deno task eval --prompt-only         # imprime o prompt, para rodar à mão em qualquer IA
+deno task eval                       # braço playbook
+deno task eval --arm metodo          # mesmo prompt, sem a norma
+deno task eval --arm baseline        # pedido de uma linha
+deno task eval --prompt-only         # imprime o prompt do braço, para rodar à mão em qualquer IA
 deno task eval --score revisao.json  # pontua a revisão que essa IA escreveu
 ```
+
+O braço `playbook` nunca recebe a raiz deste repositório: recebe uma cópia de `TESTING.md`, `strategy/`, `playbooks/`, `prompts/`, `examples/` e `templates/`. O gabarito, este README e o pontuador ficam de fora, e [../eval/prompt.test.ts](../eval/prompt.test.ts) falha se algum deles entrar.
 
 Como ler: **defeituosos detectados** (quanto do problema foi visto), **bons condenados** (falso positivo — uma revisão que manda apagar tudo não ganha), **veredicto dentro do aceito** e **lacunas apontadas**. A pontuação é determinística e testada ([../eval/score.test.ts](../eval/score.test.ts)); a resposta da IA não é — uma execução é uma amostra, não um resultado.
 
 ## Limites
 
 - **Nenhum resultado de medição com IA é publicado aqui.** Um número desses vale para um modelo, num dia, numa execução; num repositório público ele seria lido como resultado do playbook. Rode a medição no seu contexto e tire a sua conclusão.
+- **Os bugs foram escolhidos por quem escreveu a suíte.** "6 de 12" não é taxa de escape: é o resultado desta lista. Outra lista daria outro número — a auditoria que acrescentou quatro bugs mudou o placar de 3 em 8 para 6 em 12. O que o laboratório prova é que suíte verde com cobertura alta **pode** deixar passar bug grave, e mostra como.
+- **O script não isola o seu ambiente.** Instruções globais da ferramenta (um arquivo de regras que já cita o playbook, por exemplo) chegam aos três braços e contaminam `metodo` e `baseline`. Para comparar de verdade, rode num ambiente sem elas.
 - **A cobaia é fácil para um modelo atual.** Ela demonstra bem a tese (cobertura alta, bugs passando), mas discrimina pouco entre revisões boas: para comparar com e sem playbook, precisa de defeitos mais sutis.
 - A cobaia é pequena e sem banco: prova qualidade de teste, não escolha de camada nem integração real.
 - Gabarito e cobaia foram escritos juntos. A prova garante que são coerentes entre si e com a execução, não que cobrem todo tipo de teste ruim.
-- O casamento de lacunas é por função + palavras-chave: pode perder uma lacuna descrita com outras palavras. Leia a resposta antes de concluir.
+- O casamento de lacunas é por função + palavras-chave: pode perder uma lacuna descrita com outras palavras, e não dá crédito a lacuna real que o gabarito não conhece. Leia a resposta antes de concluir — e, se ela apontar um bug que escapa de verdade, ele entra no gabarito.
 
 ## Regra do laboratório
 

@@ -4,7 +4,7 @@
 
 ```text
 Atue como QA Architect e SDET sênior, usando o testing-playbook
-(<caminho-do-clone>/TESTING.md) e, para riscos de segurança, o security-playbook.
+(<caminho-do-clone>/testing-playbook/TESTING.md) e, para riscos de segurança, o security-playbook.
 
 Contexto:
 - Produto: [nome]

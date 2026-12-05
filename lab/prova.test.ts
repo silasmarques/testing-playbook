@@ -40,12 +40,15 @@ Deno.test("gabarito coerente: veredicto, defeito e mutações contam a mesma his
     if (INCAPAZES.has(t.defeito)) assertEquals(mata, 0, `"${t.nome}" (${t.defeito}) não deveria pegar bug algum`);
   }
   for (const l of g.lacunas) {
-    const m = g.mutacoes.find((x) => x.id === l.mutacao);
-    assert(m, `${l.id} aponta para mutação inexistente`);
-    assertEquals(m.mata, [], `${l.id} é lacuna, mas ${m.id} é pego por algum teste`);
+    assert(l.mutacoes.length > 0, `${l.id} não tem mutação que a demonstre`);
+    for (const id of l.mutacoes) {
+      const m = g.mutacoes.find((x) => x.id === id);
+      assert(m, `${l.id} aponta para mutação inexistente (${id})`);
+      assertEquals(m.mata, [], `${l.id} é lacuna, mas ${m.id} é pego por algum teste`);
+    }
   }
   const semTeste = g.mutacoes.filter((m) => m.mata.length === 0).map((m) => m.id).sort();
-  assertEquals(g.lacunas.map((l) => l.mutacao).sort(), semTeste, "toda mutação que ninguém pega é uma lacuna, e vice-versa");
+  assertEquals(g.lacunas.flatMap((l) => l.mutacoes).sort(), semTeste, "toda mutação que ninguém pega pertence a exatamente uma lacuna, e vice-versa");
 });
 
 Deno.test("os números anunciados em lab/README.md e no README batem com a medição", async () => {
@@ -55,15 +58,21 @@ Deno.test("os números anunciados em lab/README.md e no README batem com a medi�
     defeituosos: g.testes.filter((t) => t.defeito !== "nenhum").length,
     uteis: g.testes.filter((t) => matadores(t.nome).length > 0).length,
     bugs: g.mutacoes.length,
-    escapam: g.lacunas.length,
+    escapam: g.mutacoes.filter((m) => m.mata.length === 0).length,
+    lacunas: g.lacunas.length,
     cobertura,
+  };
+  const frases: Record<string, string[]> = {
+    "README.md": [`com ${real.defeituosos} testes defeituosos, ${real.testes - real.defeituosos} testes bons como isca`, `o CI planta ${real.bugs} bugs`],
+    "lab/README.md": [`só ${real.uteis} falham diante de algum dos bugs; ${real.defeituosos} têm defeito plantado`, `${real.bugs} **bugs**`, `${real.lacunas} **lacunas**`],
   };
   for (const file of [`${LAB_DIR}/README.md`, `${LAB_DIR}/../README.md`]) {
     const texto = await Deno.readTextFile(file);
     const marca = texto.match(/<!-- lab: (.*?) -->/);
     assert(marca, `${file}: falta o marcador <!-- lab: ... -->`);
     assertEquals(JSON.parse(marca[1]!), real, `${file}: marcador desatualizado`);
-    const frase = `${real.testes} testes verdes, ${real.cobertura}% de cobertura de linhas, e ${real.escapam} de ${real.bugs} bugs críticos passam`;
-    assert(texto.includes(frase), `${file}: não contém a frase medida — "${frase}"`);
+    const frase = `${real.testes} testes verdes, ${real.cobertura}% de cobertura de linhas, e ${real.escapam} de ${real.bugs} bugs plantados passam`;
+    const nome = file.endsWith("lab/README.md") ? "lab/README.md" : "README.md";
+    for (const f of [frase, ...frases[nome]!]) assert(texto.includes(f), `${nome}: não contém a frase medida — "${f}"`);
   }
 });

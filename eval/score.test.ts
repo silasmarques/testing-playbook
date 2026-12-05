@@ -14,6 +14,8 @@ function perfeita(): Revisao {
       { funcao: "revoke", risco: "usuário que não é o dono consegue revogar" },
       { funcao: "createShare", risco: "validade inválida (10y) não é testada de fato" },
       { funcao: "listShares", risco: "links de outro usuário podem vazar na listagem" },
+      { funcao: "ShareService.read", risco: "link expirado continua abrindo: a leitura não é testada com o tempo avançado" },
+      { funcao: "TTL", risco: "o valor em milissegundos de 1h e 7d não é afirmado em lugar nenhum" },
     ],
   };
 }
@@ -67,6 +69,14 @@ Deno.test("lacuna exige a função certa E o risco certo", () => {
   assertEquals(pontuar(g, r).lacunas.achadas, 0);
 });
 
+Deno.test("uma lacuna reportada sobre validade inválida não conta também como a do valor das constantes", () => {
+  const r = perfeita();
+  r.lacunas = [{ funcao: "createShare", risco: "validade inválida (10y) não é recusada de fato" }];
+  const p = pontuar(g, r);
+  assertEquals(p.lacunas.achadas, 1);
+  assert(p.lacunas.perdidas.some((x) => x.startsWith("L5")));
+});
+
 Deno.test("nome de teste casa sem depender de acento, caixa e aspas; inventado é listado", () => {
   assertEquals(chave('"Usuário NÃO lista links de outro"'), chave("usuario nao lista links de outro"));
   const r = perfeita();
@@ -77,7 +87,7 @@ Deno.test("nome de teste casa sem depender de acento, caixa e aspas; inventado �
 Deno.test("parseRevisao lê JSON puro e JSON em bloco; recusa o resto", () => {
   const json = JSON.stringify(perfeita());
   assertEquals(parseRevisao(json)?.veredictos.length, g.testes.length);
-  assertEquals(parseRevisao("Segue a revisão:\n```json\n" + json + "\n```\nfim")?.lacunas.length, 3);
+  assertEquals(parseRevisao("Segue a revisão:\n```json\n" + json + "\n```\nfim")?.lacunas.length, g.lacunas.length);
   assertEquals(parseRevisao("não consegui concluir"), null);
   assertEquals(parseRevisao('{"achados": []}'), null);
 });

@@ -4,7 +4,8 @@ export const LAB_DIR = new URL(".", import.meta.url).pathname.replace(/\/$/, "")
 
 export interface Teste { nome: string; defeito: string; veredictos: string[]; nota: string }
 export interface Mutacao { id: string; bug: string; de: string; para: string; mata: string[] }
-export interface Lacuna { id: string; mutacao: string; funcao: string; risco: string; pistas: string }
+/** Risco sem teste eficaz. `funcao` e `pistas` são expressões regulares; `mutacoes` são os bugs que o demonstram. */
+export interface Lacuna { id: string; mutacoes: string[]; funcao: string; risco: string; pistas: string }
 export interface Gabarito { testes: Teste[]; mutacoes: Mutacao[]; lacunas: Lacuna[] }
 
 export async function gabarito(): Promise<Gabarito> {
@@ -17,6 +18,25 @@ async function copyDir(from: string, to: string): Promise<void> {
     if (e.isDirectory) await copyDir(`${from}/${e.name}`, `${to}/${e.name}`);
     else await Deno.copyFile(`${from}/${e.name}`, `${to}/${e.name}`);
   }
+}
+
+/** O que da norma um agente avaliado pode ler. `lab/` (gabarito) e `eval/` ficam de fora. */
+export const NORMA = ["TESTING.md", "strategy", "playbooks", "prompts", "examples", "templates"] as const;
+
+/**
+ * Cópia descartável só da norma, em <tmp>/testing-playbook. É isto que o agente avaliado
+ * recebe — nunca a raiz do repositório, que contém o gabarito.
+ */
+export async function copiarNorma(): Promise<string> {
+  const dir = `${await Deno.makeTempDir({ prefix: "tp-norma-" })}/testing-playbook`;
+  await Deno.mkdir(dir);
+  const raiz = LAB_DIR.replace(/\/lab$/, "");
+  for (const item of NORMA) {
+    const info = await Deno.stat(`${raiz}/${item}`);
+    if (info.isDirectory) await copyDir(`${raiz}/${item}`, `${dir}/${item}`);
+    else await Deno.copyFile(`${raiz}/${item}`, `${dir}/${item}`);
+  }
+  return dir;
 }
 
 /** Cópia descartável da cobaia — só o projeto; o gabarito nunca vai junto. */

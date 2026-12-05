@@ -4,7 +4,7 @@
 
 ```text
 Atue como QA Architect e SDET sênior, usando o testing-playbook
-(<caminho-do-clone>/TESTING.md) e, para riscos de segurança, o security-playbook.
+(<caminho-do-clone>/testing-playbook/TESTING.md) e, para riscos de segurança, o security-playbook.
 
 Escopo da revisão: [pasta/arquivos de teste — ou "a suíte inteira"]
 Contexto: [produto, stack, o que é crítico: dinheiro, permissão, dado sensível]
@@ -28,7 +28,9 @@ Método (nesta ordem, sem pular):
    - acoplamento a implementação interna (espia método privado, snapshot gigante).
 5. Para os testes que protegem risco ALTO, prove que conseguem falhar: quebre a
    regra de produção de propósito, rode, confirme o vermelho e DESFAÇA a quebra.
-   Teste que continua verde é achado grave, não detalhe.
+   Teste que continua verde é achado grave, não detalhe. Uma quebra por vez; ao
+   terminar, mostre que o código de produção voltou ao que era (git status / git
+   diff sem alteração em produção). Quebra esquecida é bug que você criou.
 6. Cruze 2 com 3: que risco crítico não tem nenhum teste que o prove?
 
 Regras:
