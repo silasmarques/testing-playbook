@@ -6,6 +6,12 @@ on: [push, pull_request]
 permissions:
   contents: read
 
+# Os dois playbooks ficam lado a lado, como na máquina de quem usa: assim os links
+# relativos ao security-playbook são conferidos de verdade, e não só contados.
+defaults:
+  run:
+    working-directory: testing-playbook
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -13,12 +19,19 @@ jobs:
     steps:
       # Actions fixadas por SHA de commit (security-playbook, inegociável 12)
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: testing-playbook
+          fetch-depth: 0 # a checagem "alterado depois do last-review" lê a data do último commit de cada módulo
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: silasmarques/security-playbook
+          path: security-playbook
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
-      - name: Documentação consistente (links, frontmatter, referências, contagens, roteamento)
-        run: deno task docs
+      - name: Documentação consistente (links, âncoras, frontmatter, referências, contagens, roteamento, last-review × git)
+        run: deno task docs --github
       - name: Tipos
         run: deno check --frozen scripts/ lab/lib.ts lab/prova.test.ts eval/
-      - name: A verificação consegue falhar; o gabarito do laboratório é provado; o pontuador reprova
+      - name: A verificação consegue falhar (cada checagem tem mutação); o gabarito do laboratório é provado; o pontuador reprova
         run: deno task test

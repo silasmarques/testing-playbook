@@ -47,7 +47,14 @@ Deno.test("controle positivo: o repo como está passa sem erro", async () => {
   assertEquals(r.errors, []);
 });
 
-interface Mutation { name: string; expect: RegExp; strictDates?: boolean; apply: (root: string) => Promise<void> }
+interface Mutation {
+  name: string;
+  expect: RegExp;
+  strictDates?: boolean;
+  /** Data que o "git" devolve para todo módulo (garantia 7). */
+  changedOn?: string;
+  apply: (root: string) => Promise<void>;
+}
 
 const MUTATIONS: Mutation[] = [
   { name: "link .md quebrado", expect: /link quebrado: TESTING\.md/,
@@ -101,13 +108,42 @@ const MUTATIONS: Mutation[] = [
     apply: (r) => edit(r, "lab/README.md", "(gabarito.json)", "(gabarito-nao-existe.json)") },
   { name: "TESTING.md acima do limite de linhas", expect: /TESTING\.md com \d+ linhas/,
     apply: (r) => edit(r, "TESTING.md", /$/, "\n".repeat(160)) },
+  { name: "módulo acima do limite de linhas", expect: /playbooks\/e2e-testing\.md com \d+ linhas \(limite 400\)/,
+    apply: (r) => edit(r, "playbooks/e2e-testing.md", /$/, "\n".repeat(400)) },
+  { name: "sources declarado e vazio", expect: /sources vazio: playbooks\/api-testing\.md/,
+    apply: (r) => edit(r, "playbooks/api-testing.md", /^sources:\n(?: {2}- .*\n)+/m, "sources:\n") },
+  { name: "módulo sem nenhuma regra", expect: /módulo sem regras \(Rn\): playbooks\/sem-regra\.md/,
+    apply: (r) => Deno.writeTextFile(`${r}/playbooks/sem-regra.md`, "---\nlast-review: 2026-11-01\n---\n\n# Só conversa\n"), },
+  { name: "Bloco 1 sem inegociáveis", expect: /TESTING\.md: Bloco 1 sem inegociáveis/,
+    apply: (r) => edit(r, "TESTING.md", /^(\d+)\. \*\*/gm, "- **") },
+  { name: "README deixa de anunciar a contagem de playbooks", expect: /README\.md: não anuncia a contagem de playbooks/,
+    apply: async (r) => {
+      await edit(r, "README.md", /\d+ \[playbooks\/\]/, "vários [playbooks/]");
+      await edit(r, "README.md", /\d+ playbooks de camada/, "Playbooks de camada");
+    } },
+  { name: "README anuncia nº errado de exemplos", expect: /README\.md: anuncia 7 exemplos resolvidos/,
+    apply: (r) => edit(r, "README.md", /\d+ \[exemplo resolvido\]/, "7 [exemplo resolvido]") },
+  { name: "referência em forma de link a padrão inexistente", expect: /referência inexistente: README\.md cita integration-testing P99/,
+    apply: (r) => edit(r, "README.md", "(playbooks/integration-testing.md) P4", "(playbooks/integration-testing.md) P99") },
+  { name: "inegociável inexistente citada no README", expect: /README\.md cita a inegociável 99/,
+    apply: (r) => edit(r, "README.md", "inegociável 12", "inegociável 99") },
+  { name: "inegociável inexistente citada num módulo", expect: /playbooks\/performance-testing\.md cita a inegociável 99/,
+    apply: (r) => edit(r, "playbooks/performance-testing.md", "inegociável 8", "inegociável 99") },
+  { name: "âncora quebrada no mesmo arquivo", expect: /âncora quebrada: README\.md -> #nao-existe/,
+    apply: (r) => edit(r, "README.md", "(#-o-que-tem-dentro)", "(#nao-existe)") },
+  { name: "âncora quebrada em outro arquivo", expect: /âncora quebrada: AGENTS\.md -> README\.md#nao-existe/,
+    apply: (r) => edit(r, "AGENTS.md", "[README.md](README.md)", "[README.md](README.md#nao-existe)") },
+  { name: "URL citada no corpo do módulo fora de sources", expect: /fonte fora de sources: playbooks\/api-testing\.md/,
+    apply: (r) => edit(r, "playbooks/api-testing.md", /^sources:\n(?: {2}- .*\n)+/m, "") },
+  { name: "módulo alterado depois do last-review", expect: /alterado depois da revisão: playbooks\/e2e-testing\.md mudou em 2026-11-16/, changedOn: "2026-11-16",
+    apply: (r) => edit(r, "playbooks/e2e-testing.md", /^last-review:.*$/m, "last-review: 2026-11-15") },
 ];
 
 for (const m of MUTATIONS) {
   Deno.test(`mutação detectada: ${m.name}`, async () => {
     const root = await sandbox();
     await m.apply(root);
-    const r = await verify(root, { today: TODAY, strictDates: m.strictDates });
+    const r = await verify(root, { today: TODAY, strictDates: m.strictDates, lastChange: m.changedOn ? () => Promise.resolve(m.changedOn!) : undefined });
     assert(r.errors.some((e) => m.expect.test(e)), `não acusou. Erros reportados:\n${r.errors.join("\n") || "(nenhum)"}`);
   });
 }
@@ -126,4 +162,18 @@ Deno.test("revisão vencida é aviso por padrão, não erro", async () => {
   const r = await verify(root);
   assertEquals(r.errors, []);
   assert(r.warnings.some((w) => /revisão vencida: strategy\/test-layers\.md/.test(w)));
+});
+
+Deno.test("módulo alterado no mesmo dia do last-review (ou antes) passa", async () => {
+  const root = await sandbox();
+  await edit(root, "playbooks/e2e-testing.md", /^last-review:.*$/m, "last-review: 2026-11-16");
+  const r = await verify(root, { today: TODAY, lastChange: (p) => Promise.resolve(p === "playbooks/e2e-testing.md" ? "2026-11-16" : null) });
+  assertEquals(r.errors.filter((e) => /alterado depois/.test(e)), []);
+});
+
+Deno.test("âncora com acento, emoji e travessão resolve como no GitHub", async () => {
+  const root = await sandbox();
+  await Deno.writeTextFile(`${root}/lab/ancoras.md`, "# T\n\n## 🚀 Como usar — passo a passo\n\n## Repetido\n\n## Repetido\n\n[a](#-como-usar--passo-a-passo) [b](#repetido-1) [c](#Repetido)\n");
+  const r = await verify(root);
+  assertEquals(r.errors, ["âncora quebrada: lab/ancoras.md -> #Repetido"]);
 });

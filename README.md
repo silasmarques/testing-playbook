@@ -12,9 +12,9 @@ Serve aos dois momentos da vida de uma suíte:
 
 Não é uma coletânea de boas práticas nem um gerador de cobertura inflada: é **norma operacional**. Regras objetivas (MUST/NEVER), motor de decisão por risco, roteamento por camada, playbooks práticos e quality gates verificáveis. Companheiro do [security-playbook](https://github.com/silasmarques/security-playbook): segurança de teste (RLS, prompt injection, abuso de auth, vazamento de secret) mora lá e é **referenciada, não duplicada**.
 
-**Em números:** 13 regras inegociáveis · 3 módulos [strategy/](strategy/) · 5 [playbooks/](playbooks/) · 2 [prompts/](prompts/) · 1 [exemplo resolvido](examples/test-strategy-share-link.md) · [AGENTS.md](AGENTS.md) para orientar IAs · [CI](.github/workflows/ci.yml) que verifica a norma e prova que a verificação consegue falhar · integração explícita com o `security-playbook`.
+**Em números:** 13 regras inegociáveis · 3 módulos [strategy/](strategy/) · 5 [playbooks/](playbooks/) · 2 [prompts/](prompts/) · 1 [exemplo resolvido](examples/test-strategy-share-link.md) · [AGENTS.md](AGENTS.md) para orientar IAs · [CI](.github/workflows/ci.yml) que verifica a norma e prova, checagem por checagem, que a verificação consegue falhar · integração explícita com o `security-playbook`.
 
-**Por que isso importa, medido:** no [laboratório](lab/README.md) deste repositório há uma suíte com **14 testes verdes, 96% de cobertura de linhas, e 3 de 8 bugs críticos passam** sem nenhum teste perceber — dois deles com um teste de nome certo que não consegue falhar. O CI planta cada bug e confere. <!-- lab: {"testes":14,"defeituosos":11,"uteis":5,"bugs":8,"escapam":3,"cobertura":96} -->
+**Por que isso importa, demonstrado:** no [laboratório](lab/README.md) deste repositório há uma suíte com **14 testes verdes, 96% de cobertura de linhas, e 6 de 12 bugs plantados passam** sem nenhum teste perceber — três deles com um teste de nome certo que não consegue falhar. O CI planta cada bug e confere. (Os bugs foram escolhidos por quem escreveu a suíte: o número ilustra a tese, não é taxa de escape de suíte nenhuma.) <!-- lab: {"testes":14,"defeituosos":11,"uteis":6,"bugs":12,"escapam":6,"lacunas":5,"cobertura":96} -->
 
 **Neste README:** [O que tem dentro](#-o-que-tem-dentro) · [Como usar](#-como-usar--passo-a-passo) · [Princípios de design](#-princípios-de-design) · [Manutenção e garantias](#-manutenção-e-garantias) · [Playbook companheiro](#playbook-companheiro) · [Licença](#-licença)
 
@@ -44,9 +44,9 @@ testing-playbook/
 
 ### 3 módulos de estratégia — [strategy/](strategy/)
 
-- **[test-value-and-risk](strategy/test-value-and-risk.md)** — o motor que impede a suíte de virar teatro. Define risco como **probabilidade × impacto**, rejeita score numérico aditivo por falsa precisão e aplica um gate binário: se o teste não nomeia bug real, regra protegida e falha plausível, ele é candidato a não existir.
+- **[test-value-and-risk](strategy/test-value-and-risk.md)** — o motor que impede a suíte de virar teatro. Define risco como **probabilidade × impacto**, rejeita score numérico aditivo por falsa precisão e aplica um gate binário: se o teste não nomeia bug real, regra protegida e falha plausível, ele é candidato a não existir. Diz o que obrigatório, recomendado e opcional obrigam, e como ver a suíte falhar em escala (teste de mutação).
 
-- **[test-layers](strategy/test-layers.md)** — decide onde o teste vive. Usa a **Testing Trophy** como bússola prática: teste onde o risco se manifesta, na camada mais barata que prova o comportamento. Unitário para regra pura, integração para partes conversando, API/contrato para fronteiras, E2E para jornada crítica.
+- **[test-layers](strategy/test-layers.md)** — decide onde o teste vive. Usa a **Testing Trophy** como bússola prática: teste onde o risco se manifesta, na camada mais barata que prova o comportamento. Análise estática para o que o compilador já recusa, unitário para regra pura, integração para partes conversando, API/contrato para fronteiras, E2E para jornada crítica.
 
 - **[quality-gates](strategy/quality-gates.md)** — transforma risco do diff em gate de PR. Ativa critérios conforme o que mudou (regra de negócio, permissão, API, integração, UI crítica, performance) e fecha com release sign-off baseado em evidência e risco aceito.
 
@@ -75,7 +75,7 @@ testing-playbook/
 
 ### Laboratório e medição — [lab/](lab/README.md) · [eval/](eval/run-suite-review.ts)
 
-Uma suíte ruim de propósito, com 11 testes defeituosos, 3 testes bons como isca e um [gabarito](lab/gabarito.json) em que cada veredicto é demonstrado: o CI planta 8 bugs no código e confere quais testes caem. Sobre ela, `deno task eval` mede se uma IA com o prompt de revisão de suíte separa o que vale do que não vale — com `--baseline` para comparar contra a mesma IA sem o playbook. Detalhes e limites em [lab/README.md](lab/README.md).
+Uma suíte ruim de propósito, com 11 testes defeituosos, 3 testes bons como isca e um [gabarito](lab/gabarito.json) em que cada veredicto é demonstrado: o CI planta 12 bugs no código e confere quais testes caem. Sobre ela, `deno task eval` mede se uma IA com o prompt de revisão de suíte separa o que vale do que não vale, em três braços: com a norma, com o mesmo prompt **sem** a norma, e com um pedido de uma linha. O avaliado recebe uma cópia só da norma — nunca o gabarito. Detalhes e limites em [lab/README.md](lab/README.md).
 
 ### Regras para agentes
 
@@ -180,7 +180,7 @@ Guarde o mapa no projeto: copie [templates/TESTING-STATUS.md](templates/TESTING-
 
 Pule se o projeto ainda não tem testes. Se tem, faça isto **antes** de escrever testes novos: uma suíte verde e inflada esconde exatamente os riscos da Etapa 1.
 
-Copie o bloco de [prompts/suite-review.md](prompts/suite-review.md) e preencha as duas lacunas:
+Copie o bloco de [prompts/suite-review.md](prompts/suite-review.md), troque `<caminho-do-clone>` (o mesmo da Etapa 0) e preencha as duas lacunas:
 
 ```text
 Escopo da revisão: a suíte inteira
@@ -237,9 +237,12 @@ A resposta tem onze seções; as três que decidem a qualidade são:
   | Teste | Bug que pega | Camada |
   |---|---|---|
   | Regra de reembolso em tabela de casos: 24h01 antes → integral; 24h00 → integral; 23h59 → zero; consulta já passada → recusa | Reembolso indevido na borda de tempo | Unitário, relógio injetado |
-  | Bruno cancela a consulta da Ana → 404; Ana cancela a própria → 200 | Cancelamento de consulta alheia | API |
+  | Sem sessão → 401; Bruno cancela a consulta da Ana → 404; Ana cancela a própria → 200 | Rota exposta; cancelamento de consulta alheia | API |
   | Reenviar o mesmo cancelamento não gera segundo estorno | Estorno em dobro | Integração, banco real |
   | Provedor de pagamento responde 5xx → consulta fica "cancelamento pendente", sem erro interno exposto | Consulta cancelada sem estorno, ou stack trace na resposta | Integração, provedor dublado |
+  | Jornada: paciente abre a consulta, cancela e vê o reembolso confirmado | As peças funcionam isoladas mas o fluxo não fecha | E2E, um só |
+
+  **Obrigatório** quer dizer: bloqueia o PR. É o teste de impacto alto, ou o que o gate da Etapa 6 exige para este diff. **Recomendado** não bloqueia, mas vira pendência registrada se ficar de fora ([test-value-and-risk](strategy/test-value-and-risk.md) P4).
 
 - **Testes que não valem**, com o motivo — por exemplo, "E2E para cada combinação de horário" (a regra já está no unitário) e "teste de que o botão Cancelar existe" (nenhum bug plantável).
 - **Quality gate do PR**, que você vai usar na Etapa 6.
@@ -269,6 +272,7 @@ Com a estratégia aprovada, peça a implementação de um grupo por vez. A IA ab
    Agenda: troque "horas_ate_consulta >= 24" por "> 24" na regra de reembolso.
 2. Rode o teste. Ele TEM de ficar vermelho, e pelo motivo certo.
 3. Desfaça a quebra. Rode de novo: verde.
+4. Confira o diff: nenhuma alteração sobrou no código de produção.
 ```
 
 Ficou verde com a regra quebrada? O teste não protege nada — conserte-o antes de seguir. Peça à IA: *"quebre a regra, rode e me mostre a saída do teste falhando"*. "Deve falhar" não vale.
@@ -329,6 +333,7 @@ O valor do documento está em duas linhas: **riscos aceitos conscientemente** e 
 - **A cada trimestre, ou quando a suíte ficar lenta ou instável:** repita a Etapa 2 no trecho que mais mudou.
 - **Teste instável:** não é reexecutado até passar. Ou é consertado na causa (espera fixa, ordem, relógio — [test-layers](strategy/test-layers.md) P3), ou é apagado. Enquanto isso, fica listado no `TESTING-STATUS.md`.
 - **`TESTING-STATUS.md`:** atualizado a cada revisão e a cada risco aceito. Linha do mapa com "Visto falhar em" vazio é teste que ainda não provou nada.
+- **A prova envelhece:** teste visto falhar há um ano pode ter ficado incapaz de falhar num refactor. No código de risco alto, refaça o ritual quando a regra mudar — ou automatize-o com teste de mutação ([test-value-and-risk](strategy/test-value-and-risk.md) P5).
 - **Mapa de riscos (Etapa 1):** revise quando entrar integração nova, meio de pagamento novo ou mudança de modelo de permissão.
 - **Playbook:** `git pull` nos dois clones; o [CHANGELOG](CHANGELOG.md) diz o que mudou na norma.
 
@@ -398,11 +403,12 @@ Para cobertura completa, adote os dois — clonados lado a lado. O testing-playb
 
 - Cada módulo de [strategy/](strategy/) e [playbooks/](playbooks/) tem `last-review` no frontmatter; afirmações não triviais citam fontes oficiais quando aplicável.
 - **Cadência de revisão:** playbooks a cada trimestre (ferramentas e práticas mudam); estratégia ao menos 1×/ano ou quando surgir mudança relevante no modelo de qualidade adotado.
-- **A norma é verificada como código:** todo push roda [o CI](.github/workflows/ci.yml) — links (arquivos e pastas), frontmatter, toda referência a regra (`[viola R3]`, `(R1, R7)`), contagens anunciadas, roteamento sem módulo órfão, limites de tamanho — e secret scan via gitleaks.
-- **A verificação é verificada:** [verify-docs.test.ts](scripts/verify-docs.test.ts) quebra cada uma dessas garantias de propósito e exige que o CI acuse. Localmente: `deno task ci`.
-- **A cadência é cobrada:** um workflow semanal falha quando um módulo passa do prazo de revisão.
-- **O gabarito do laboratório é provado:** [prova.test.ts](lab/prova.test.ts) planta cada bug na cobaia e exige que caiam exatamente os testes previstos; o pontuador da medição tem de reprovar uma revisão complacente e uma destrutiva ([score.test.ts](eval/score.test.ts)).
-- **O que o CI NÃO prova:** que as regras estão certas, que as fontes citadas ainda dizem o que dizíamos, nem que uma IA com o playbook revisa ou propõe testes melhores. As duas primeiras dependem da revisão humana. Para a terceira existe a medição (`deno task eval`), que roda fora do CI e cujos resultados **não são publicados aqui**: valem para um modelo, num dia. Rode no seu contexto.
+- **A norma é verificada como código:** todo push roda [o CI](.github/workflows/ci.yml) — links (arquivos, pastas e âncoras, inclusive os que apontam para o security-playbook), frontmatter, toda referência a regra (`[viola R3]`, `(R1, R7)`, `módulo P1`, `inegociável 13`), contagens anunciadas, roteamento sem módulo órfão, URL citada fora de `sources`, limites de tamanho — e secret scan via gitleaks.
+- **Módulo alterado sem revisão é erro:** o CI compara o `last-review` de cada módulo com a data do último commit que o tocou.
+- **A verificação é verificada, checagem por checagem:** [verify-docs.test.ts](scripts/verify-docs.test.ts) quebra cada garantia de propósito e exige que o CI acuse; [verify-docs.mutants.test.ts](scripts/verify-docs.mutants.test.ts) neutraliza cada checagem do verificador e falha se alguma puder sumir sem que um teste perceba. Localmente: `deno task ci`.
+- **A cadência é avisada, com um limite:** um workflow semanal falha quando um módulo passa do prazo de revisão ou quando uma fonte citada sai do ar (`deno task links`). Em repositório público o GitHub desativa workflow agendado após 60 dias sem atividade — por isso o CI de push também anota a revisão vencida. Um repositório parado e sem ninguém olhando não é cobrado por nada disso.
+- **O gabarito do laboratório é provado:** [prova.test.ts](lab/prova.test.ts) planta cada bug na cobaia e exige que caiam exatamente os testes previstos; o pontuador da medição tem de reprovar uma revisão complacente e uma destrutiva ([score.test.ts](eval/score.test.ts)); e o avaliado não recebe o gabarito ([prompt.test.ts](eval/prompt.test.ts)).
+- **O que o CI NÃO prova:** que as regras estão certas, que as fontes citadas ainda dizem o que dizíamos (só que respondem), nem que uma IA com o playbook revisa ou propõe testes melhores. As duas primeiras dependem da revisão humana. Para a terceira existe a medição (`deno task eval`), que roda fora do CI e cujos resultados **não são publicados aqui**: valem para um modelo, num dia. Rode no seu contexto.
 - Histórico de mudanças da norma: [CHANGELOG.md](CHANGELOG.md).
 - Este é um playbook **opinativo e curado**: encontrou um erro? Abra uma issue com o risco concreto, a regra afetada e a evidência.
 
@@ -412,7 +418,7 @@ Para cobertura completa, adote os dois — clonados lado a lado. O testing-playb
 
 ## Fontes
 
-[Testing Trophy — Kent C. Dodds](https://kentcdodds.com/blog/write-tests) · [Practical Test Pyramid — Martin Fowler](https://martinfowler.com/articles/practical-test-pyramid.html) · [OWASP API Security Top 10:2023](https://owasp.org/API-Security/editions/2023/) · [k6 thresholds](https://grafana.com/docs/k6/latest/using-k6/thresholds/) · [Consumer-Driven Contracts — Fowler](https://martinfowler.com/articles/consumerDrivenContracts.html) · [IntegrationTest](https://martinfowler.com/bliki/IntegrationTest.html), [TestDouble](https://martinfowler.com/bliki/TestDouble.html) e [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html) — Fowler
+[Testing Trophy — Kent C. Dodds](https://kentcdodds.com/blog/write-tests) · [Practical Test Pyramid — Martin Fowler](https://martinfowler.com/articles/practical-test-pyramid.html) · [OWASP API Security Top 10:2023](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) · [k6 thresholds](https://grafana.com/docs/k6/latest/using-k6/thresholds/) · [Consumer-Driven Contracts — Fowler](https://martinfowler.com/articles/consumerDrivenContracts.html) · [IntegrationTest](https://martinfowler.com/bliki/IntegrationTest.html), [TestDouble](https://martinfowler.com/bliki/TestDouble.html) e [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html) — Fowler · [Static vs Unit vs Integration vs E2E — Kent C. Dodds](https://kentcdodds.com/blog/static-vs-unit-vs-integration-vs-e2e-tests) · [Stryker — teste de mutação](https://stryker-mutator.io/docs/)
 
 ---
 

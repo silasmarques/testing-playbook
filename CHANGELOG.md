@@ -1,5 +1,54 @@
 # Histórico de versões
 
+## v1.4.0 — 2026-12-05 · auditoria independente
+
+Uma auditoria leu o repositório inteiro, testou o verificador por mutação, plantou bugs fora do gabarito e conferiu as afirmações contra o git, o GitHub e as fontes. O que ela achou, e o que mudou.
+
+### Garantias que o repositório anunciava e não cumpria
+
+| Onde | O defeito | Como foi constatado | Correção |
+|---|---|---|---|
+| `eval/` | O braço "com playbook" recebia a raiz do repositório, que contém `lab/gabarito.json` | leitura do código | O avaliado recebe uma cópia só da norma; [prompt.test.ts](eval/prompt.test.ts) falha se o gabarito entrar |
+| `eval/` | "Com × sem playbook" comparava um método de 40 linhas com um pedido de uma linha: media o prompt, não a norma | leitura | Terceiro braço, `--arm metodo`: o mesmo prompt, sem a norma |
+| `eval/` | As adaptações do prompt eram `replace` silencioso: se o prompt publicado mudasse, a medição rodaria outro texto | leitura | [prompt.ts](eval/prompt.ts) lança quando uma adaptação não casa |
+| README | "A verificação quebra cada uma dessas garantias": 5 de 19 checagens podiam ser removidas sem nenhum teste perceber | mutação do verificador | Mutações acrescentadas; [verify-docs.mutants.test.ts](scripts/verify-docs.mutants.test.ts) neutraliza cada checagem no CI |
+| README | "Toda referência a regra" é verificada: referência em forma de link ("quality-gates" linkado, seguido de P1), `inegociável N`, âncoras e contagem de exemplos não eram | 9 de 17 quebras plantadas passaram | Verificadas, cada uma com mutação |
+| README | "A cadência é cobrada": o GitHub desativa workflow agendado após 60 dias sem atividade em repositório público, antes do primeiro vencimento trimestral | documentação do GitHub, lida em 2026-12-05 | O CI de push anota a revisão vencida; o README passa a dizer o limite |
+| strategy/ | Os três módulos foram alterados na v1.1.0 e mantiveram `last-review: 2026-07-02` | `git log` | Fontes reabertas, data atualizada; o CI passa a recusar módulo com commit mais novo que o `last-review` |
+| api-testing, test-value-and-risk, README | A URL da OWASP citada como fonte devolve 404 | requisição em 2026-12-05 | Trocada pela página do Top 10 da mesma edição; `deno task links` confere as fontes toda semana |
+| CI | Os 7 links ao security-playbook não eram conferidos no GitHub (repo irmão ausente no runner) | log do CI | O CI clona os dois lado a lado |
+
+### Laboratório
+
+- **O gabarito estava incompleto.** Quatro bugs acrescentados (M9 a M12), três deles sem nenhum teste que perceba: link expirado continua abrindo, validade de 1h com valor errado, listagem que não devolve nada. O placar anunciado passa de "3 de 8" para "6 de 12" — e o README passa a dizer que esse número depende da lista de bugs, escolhida por quem escreveu a suíte.
+- **Um veredicto aceito removia proteção.** O teste "acoplado à implementação" é o único que percebe a validade de 24h com valor errado (M11); o gabarito aceitava "apagar". Agora aceita só "consertar".
+- Lacuna passa a agrupar os bugs que a demonstram (`mutacoes`), e a função é casada por expressão regular.
+
+### Norma — contradições resolvidas
+
+| Onde | O que era | O que ficou |
+|---|---|---|
+| test-value-and-risk R6 | Obrigatório, recomendado e opcional nunca eram definidos; no exemplo, testes "recomendados" apareciam no gate que bloqueia o PR | P4 define critério e consequência de cada classe: o que está no gate é obrigatório. Exemplo corrigido |
+| test-value-and-risk R2, P1 | "Alto×alto → múltiplas camadas (unit+API+E2E+segurança)", contra o "uma camada por risco" do exemplo | Conta-se faceta, não camada |
+| performance-testing P2 | "p95 < 2s, IA < 8s" como referência, sem fonte — o número inventado que a R2 do próprio módulo proíbe | Sai a tabela; entra de onde tirar o número |
+| api-testing R7 | Cinco casos de borda em todo campo: cota, contra o "cardápio, não cota" da R1 | No limite e logo além, onde a validação protege algo |
+| test-layers (introdução) | "Integração é onde a maioria dos bugs mora" — a fonte citada não diz isso | O argumento que a fonte faz: equilíbrio entre confiança e custo |
+| quality-gates P1 | "Fidelidade ao contexto (sem alucinar)" como item de gate: não é sim/não, contra a R1 do módulo | Formato validado + conjunto fixo de casos com critério escrito antes |
+| contract-testing R4 | "Dois lados" sem ressalva, contra o P3 (provedor de terceiro) | "Quando os dois lados são seus" |
+| prompts | `<caminho-do-clone>` era a pasta-pai no README e o próprio clone nos prompts | A pasta-pai, nos três |
+
+### Novo na norma
+
+- **test-layers R6 e a camada estática** — a base da Trophy, que o playbook citava e omitia.
+- **test-value-and-risk P5 — teste de mutação** — a inegociável 13 dependia de um ritual manual feito uma vez; a prova envelhece.
+- **Desfazer a quebra é parte do ritual** — o prompt de revisão, o TESTING.md e o guia pedem o diff limpo depois de quebrar a produção de propósito.
+
+### Pendências conhecidas
+
+- A cobaia continua fácil para um modelo atual; para discriminar revisões boas, precisa de defeitos mais sutis.
+- Não há playbook para testar feature com IA/LLM, nem para componente de frontend.
+- `scripts/` e `lab/` são código sob CC BY-ND, licença pensada para texto.
+
 ## v1.3.0 — 2026-11-17 · registro por projeto
 
 - **[templates/TESTING-STATUS.md](templates/TESTING-STATUS.md)** — o registro que fica no projeto: mapa de riscos com o teste que prova cada um e a data em que foi visto falhar, última revisão de suíte, riscos aceitos, testes instáveis. O guia do README e as instruções para a IA passam a usá-lo.

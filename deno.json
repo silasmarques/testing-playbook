@@ -1,7 +1,8 @@
 {
   "tasks": {
-    "docs": "deno run --allow-read scripts/verify-docs.ts",
-    "dates": "deno run --allow-read scripts/verify-docs.ts --strict-dates",
+    "docs": "deno run --allow-read --allow-run=git scripts/verify-docs.ts --git",
+    "dates": "deno run --allow-read --allow-run=git scripts/verify-docs.ts --git --strict-dates",
+    "links": "deno run --allow-read --allow-net scripts/verify-links.ts",
     "test": "deno test --allow-read --allow-write --allow-run --allow-env scripts/ lab/prova.test.ts eval/",
     "lab": "deno test --allow-read --allow-write --allow-run --allow-env lab/prova.test.ts",
     "eval": "deno run --allow-read --allow-write --allow-run --allow-env eval/run-suite-review.ts",

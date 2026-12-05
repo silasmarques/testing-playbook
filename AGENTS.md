@@ -56,8 +56,9 @@ Norma de testes em pt-BR, pública, licença CC BY-ND. Visão geral: [README.md]
 
 ```bash
 deno task ci      # tudo o que o CI roda — obrigatório antes de commit
-deno task docs    # links, frontmatter, referências Rn/Pn, contagens, roteamento
-deno task test    # verificação quebrada de propósito + prova do laboratório + pontuador
+deno task docs    # links, âncoras, frontmatter, referências, contagens, roteamento, last-review × git
+deno task test    # verificação quebrada de propósito + mutantes do verificador + prova do laboratório + pontuador
+deno task links   # URLs externas respondem? (rede; fora do CI de push, roda no workflow semanal)
 deno task lab     # só a prova do laboratório: planta cada bug na cobaia e confere o gabarito
 deno task eval    # medição com IA (CLI claude, custa tokens, fora do CI) — só a pedido
 deno task dates   # como docs, mas revisão vencida vira erro
@@ -65,13 +66,14 @@ deno task dates   # como docs, mas revisão vencida vira erro
 
 ### Regras da casa
 
-- **Garantia anunciada tem teste que falha.** Verificação nova em `scripts/verify-docs.ts` entra junto com a mutação correspondente em `scripts/verify-docs.test.ts`.
+- **Garantia anunciada tem teste que falha.** Verificação nova em `scripts/verify-docs.ts` entra junto com a mutação correspondente em `scripts/verify-docs.test.ts` — e `verify-docs.mutants.test.ts` cobra: ele neutraliza cada `errors.push` e falha se a suíte continuar verde. Por isso cada `errors.push` fica numa linha só.
 - **Afirmação factual tem fonte conferida.** Número, percentual ou comportamento de ferramenta só entra com a fonte oficial aberta e lida no dia; a URL vai em `sources`. "Todo mundo sabe" não entra.
-- **Mudou um módulo → atualize `last-review`**, e só depois de reabrir as `sources` dele.
+- **Mudou um módulo → atualize `last-review`**, e só depois de reabrir as `sources` dele (`deno task links` confere que respondem; o que dizem, você lê). O CI recusa módulo com commit mais novo que o `last-review`. URL citada no corpo do módulo entra em `sources`.
 - **Referência a regra é verificável:** `[viola R3]`, `(R1, R7)` ou `<módulo> R3`. Texto livre entre colchetes depois de "viola" quebra o CI.
 - **Módulo, prompt ou exemplo novo** entra no Bloco 2 do TESTING.md e nas contagens do README (o CI cobra os dois).
 - **Uma fonte da verdade:** regra mora em um módulo; os outros apontam. Segurança mora no security-playbook.
 - **Mudança de norma** (regra nova, alterada ou removida) vai para o CHANGELOG com o motivo.
 - **Laboratório:** defeito novo entra primeiro em `lab/cobaia/` e em `lab/gabarito.json`, com a mutação que o comprova. A cobaia não leva comentário que entregue o defeito. Os números de `lab/README.md` e do README vêm do marcador `<!-- lab: … -->`, que o CI confere contra a medição.
+- **O avaliado nunca vê o gabarito.** A medição entrega só a cópia de `copiarNorma()` (`lab/lib.ts`). Pasta nova na raiz que deva chegar ao avaliado entra em `NORMA`; nada de `lab/`, `eval/` ou `docs/` entra.
 - **Resultado de medição com IA não entra no repositório** — nem README, nem CHANGELOG, nem `lab/`. O repo é público e um número de uma execução seria lido como resultado do playbook. Fica em `docs/` (gitignored) ou com quem rodou.
 - `docs/` é gitignored (rascunhos internos) — nada do produto mora lá.

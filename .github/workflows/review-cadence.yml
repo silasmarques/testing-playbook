@@ -1,6 +1,12 @@
 # Cadência de revisão: falha quando um módulo passa do prazo (playbooks: trimestral;
-# strategy: anual). Separado do CI para o tempo não quebrar o push de ninguém — mas
-# o aviso chega.
+# strategy: anual) ou quando uma fonte citada sai do ar. Separado do CI para o tempo e
+# a rede não quebrarem o push de ninguém.
+#
+# LIMITE CONHECIDO: em repositório público o GitHub desativa workflow agendado depois
+# de 60 dias sem atividade no repo — exatamente quando este aviso mais importa. Por isso
+# o CI de push também anota revisão vencida (deno task docs --github), e o README não
+# promete mais do que isto entrega. Se o agendamento for desativado, reative em
+# Actions → review-cadence → Enable workflow.
 name: review-cadence
 on:
   schedule:
@@ -16,7 +22,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
-      - run: deno task dates
+      - name: Revisão dentro do prazo
+        run: deno task dates
+      - name: Fontes externas ainda respondem
+        if: always()
+        run: deno task links
