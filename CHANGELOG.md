@@ -1,5 +1,29 @@
 # Histórico de versões
 
+## v1.5.0 — 2026-12-05 · a norma é aberta, e a cobaia fica mais difícil
+
+A primeira medição depois da v1.4.0 mostrou um avaliado "com a norma" que leu só o começo do TESTING.md e nenhum módulo: o prompt citava a norma, mas não mandava abri-la. Esta versão trata disso.
+
+### Norma
+
+- **Os prompts mandam abrir módulos nomeados.** [suite-review](prompts/suite-review.md) e [test-strategy](prompts/test-strategy.md) listam os módulos e as regras a abrir antes de responder, e pedem que a resposta diga quais foram abertos. O TESTING.md (Bloco 4) ganha a mesma instrução: ele é o índice; a regra que decide o caso difícil está no módulo.
+
+### Laboratório
+
+- **Cinco testes novos na cobaia**, sobre uma função nova (renovar link) e um aviso ao dono na revogação. Três defeituosos que parecem bons — um cujo nome promete estado e só conta uma chamada, dois que passam pelo motivo errado — e duas iscas que parecem defeito: uma afirma uma chamada que ali é o efeito (`integration-testing` R4), outra mexe num relógio injetado.
+- **Seis bugs novos (M13 a M18)**, quatro sem teste que perceba. O último (renovar não aplica a validade nova) não estava no gabarito: foi achado e provado por quebra pelos próprios avaliados da medição, e entrou.
+- **Pistas das lacunas ampliadas** com vocabulário visto em revisões reais ("revoga o link de outro", "fora da tabela"); o pontuador perdia lacunas apontadas corretamente.
+
+### Medição
+
+- A revisão traz `norma_lida`: o que o avaliado declara ter aberto. É relato, não entra na nota.
+- O braço `metodo` perde também a instrução de abrir a norma, para continuar sendo "o mesmo método, sem a norma".
+
+### Pendências conhecidas
+
+- A isca "dono renova link vencido e ele volta a abrir" não confere a validade nova. Condená-la por isso é defensável; o gabarito a mantém porque a falta é uma lacuna (L6), não um defeito do teste.
+- Só a revisão de suíte é medida. Falta uma tarefa em que a norma decida mais: estratégia de feature, escolha de camada, real × dublê.
+
 ## v1.4.0 — 2026-12-05 · auditoria independente
 
 Uma auditoria leu o repositório inteiro, testou o verificador por mutação, plantou bugs fora do gabarito e conferiu as afirmações contra o git, o GitHub e as fontes. O que ela achou, e o que mudou.

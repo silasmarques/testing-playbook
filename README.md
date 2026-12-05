@@ -14,7 +14,7 @@ Não é uma coletânea de boas práticas nem um gerador de cobertura inflada: é
 
 **Em números:** 13 regras inegociáveis · 3 módulos [strategy/](strategy/) · 5 [playbooks/](playbooks/) · 2 [prompts/](prompts/) · 1 [exemplo resolvido](examples/test-strategy-share-link.md) · [AGENTS.md](AGENTS.md) para orientar IAs · [CI](.github/workflows/ci.yml) que verifica a norma e prova, checagem por checagem, que a verificação consegue falhar · integração explícita com o `security-playbook`.
 
-**Por que isso importa, demonstrado:** no [laboratório](lab/README.md) deste repositório há uma suíte com **14 testes verdes, 96% de cobertura de linhas, e 6 de 12 bugs plantados passam** sem nenhum teste perceber — três deles com um teste de nome certo que não consegue falhar. O CI planta cada bug e confere. (Os bugs foram escolhidos por quem escreveu a suíte: o número ilustra a tese, não é taxa de escape de suíte nenhuma.) <!-- lab: {"testes":14,"defeituosos":11,"uteis":6,"bugs":12,"escapam":6,"lacunas":5,"cobertura":96} -->
+**Por que isso importa, demonstrado:** no [laboratório](lab/README.md) deste repositório há uma suíte com **19 testes verdes, 94% de cobertura de linhas, e 10 de 18 bugs plantados passam** sem nenhum teste perceber — cinco deles com um teste de nome certo que não consegue falhar. O CI planta cada bug e confere. (Os bugs foram escolhidos por quem escreveu a suíte: o número ilustra a tese, não é taxa de escape de suíte nenhuma.) <!-- lab: {"testes":19,"defeituosos":14,"uteis":9,"bugs":18,"escapam":10,"lacunas":6,"cobertura":94} -->
 
 **Neste README:** [O que tem dentro](#-o-que-tem-dentro) · [Como usar](#-como-usar--passo-a-passo) · [Princípios de design](#-princípios-de-design) · [Manutenção e garantias](#-manutenção-e-garantias) · [Playbook companheiro](#playbook-companheiro) · [Licença](#-licença)
 
@@ -75,7 +75,7 @@ testing-playbook/
 
 ### Laboratório e medição — [lab/](lab/README.md) · [eval/](eval/run-suite-review.ts)
 
-Uma suíte ruim de propósito, com 11 testes defeituosos, 3 testes bons como isca e um [gabarito](lab/gabarito.json) em que cada veredicto é demonstrado: o CI planta 12 bugs no código e confere quais testes caem. Sobre ela, `deno task eval` mede se uma IA com o prompt de revisão de suíte separa o que vale do que não vale, em três braços: com a norma, com o mesmo prompt **sem** a norma, e com um pedido de uma linha. O avaliado recebe uma cópia só da norma — nunca o gabarito. Detalhes e limites em [lab/README.md](lab/README.md).
+Uma suíte ruim de propósito, com 14 testes defeituosos, 5 testes bons como isca — dois deles parecidos de propósito com teste ruim — e um [gabarito](lab/gabarito.json) em que cada veredicto é demonstrado: o CI planta 18 bugs no código e confere quais testes caem. Sobre ela, `deno task eval` mede se uma IA com o prompt de revisão de suíte separa o que vale do que não vale, em três braços: com a norma, com o mesmo prompt **sem** a norma, e com um pedido de uma linha. O avaliado recebe uma cópia só da norma — nunca o gabarito. Detalhes e limites em [lab/README.md](lab/README.md).
 
 ### Regras para agentes
 
@@ -214,11 +214,11 @@ DEPOIS — só passa se o filtro de dono funcionar:
     esperar listar_consultas(paciente=bruno) NÃO contém consulta_da_ana
 ```
 
-Para ver esse e outros nove defeitos em código que roda, com a prova de quais bugs cada teste deixa passar, abra o [laboratório](lab/README.md).
+Para ver esse e outros onze defeitos em código que roda, com a prova de quais bugs cada teste deixa passar, abra o [laboratório](lab/README.md).
 
 ### Etapa 3 — Estratégia de teste antes de codar a feature
 
-A cada feature nova, peça a estratégia **antes** do código. Copie o bloco de [prompts/test-strategy.md](prompts/test-strategy.md) e preencha o contexto:
+A cada feature nova, peça a estratégia **antes** do código. Copie o bloco de [prompts/test-strategy.md](prompts/test-strategy.md), troque `<caminho-do-clone>` e preencha o contexto. O prompt manda a IA abrir os módulos da norma antes de propor e dizer quais abriu — se a resposta não disser, ela respondeu de memória:
 
 ```text
 Contexto:

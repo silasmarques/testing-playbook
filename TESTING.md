@@ -53,9 +53,10 @@ Violar qualquer item abaixo produz teste de vaidade — número que sobe sem con
 3. **Uma camada por risco.** Não repita o mesmo cenário em unitário + API + E2E sem justificar. Se justificar, diga por quê.
 4. **Como reportar — proporcional ao pedido.** Estratégia de feature → formato completo do prompt [test-strategy.md](prompts/test-strategy.md). Revisão de suíte → formato de [suite-review.md](prompts/suite-review.md). Pergunta pontual ("vale um E2E aqui?") → resposta curta: bug nomeado, camada, veredicto e o que NÃO vale. Não despeje o relatório inteiro para uma pergunta de uma linha.
 5. **Segurança:** para qualquer teste de RLS/injeção/abuso, seguir o [security-playbook](../security-playbook/SECURITY.md) — não reimplementar aqui.
-6. **Não inventar:** situação não coberta → dizer e propor com base no Bloco 1, marcando o que é hipótese a validar.
-7. **Registro no projeto:** se existe `TESTING-STATUS.md` na raiz, leia-o antes de propor (mapa de riscos, riscos aceitos) e atualize-o ao concluir uma estratégia ou revisão. Se não existe e o trabalho é mais que pontual, proponha criá-lo a partir de [templates/TESTING-STATUS.md](templates/TESTING-STATUS.md).
-8. **Teste que você diz que passa, você rodou.** E, para teste novo, diga como o viu falhar (inegociável 13). "Deve passar" não é evidência. Quebrou a produção para ver o vermelho? Desfaça e mostre que desfez (diff limpo).
+6. **Abra o módulo, não responda de memória.** O Bloco 2 diz qual módulo cobre a tarefa: abra-o antes de responder e diga quais abriu. Este arquivo é o índice; a regra que decide o caso difícil (quando afirmar chamada é legítimo, o que precisa ser real, o que cada classe obriga) está no módulo.
+7. **Não inventar:** situação não coberta → dizer e propor com base no Bloco 1, marcando o que é hipótese a validar.
+8. **Registro no projeto:** se existe `TESTING-STATUS.md` na raiz, leia-o antes de propor (mapa de riscos, riscos aceitos) e atualize-o ao concluir uma estratégia ou revisão. Se não existe e o trabalho é mais que pontual, proponha criá-lo a partir de [templates/TESTING-STATUS.md](templates/TESTING-STATUS.md).
+9. **Teste que você diz que passa, você rodou.** E, para teste novo, diga como o viu falhar (inegociável 13). "Deve passar" não é evidência. Quebrou a produção para ver o vermelho? Desfaça e mostre que desfez (diff limpo).
 
 ---
 

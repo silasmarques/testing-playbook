@@ -16,6 +16,7 @@ function perfeita(): Revisao {
       { funcao: "listShares", risco: "links de outro usuário podem vazar na listagem" },
       { funcao: "ShareService.read", risco: "link expirado continua abrindo: a leitura não é testada com o tempo avançado" },
       { funcao: "TTL", risco: "o valor em milissegundos de 1h e 7d não é afirmado em lugar nenhum" },
+      { funcao: "extend", risco: "bruno renova o link da ana: o teste passa pelo motivo errado" },
     ],
   };
 }
@@ -69,6 +70,17 @@ Deno.test("lacuna exige a função certa E o risco certo", () => {
   assertEquals(pontuar(g, r).lacunas.achadas, 0);
 });
 
+Deno.test("lacuna descrita com outras palavras, vistas em revisões reais, é reconhecida", () => {
+  const r = perfeita();
+  r.lacunas = [
+    { funcao: "ShareService.revoke (checagem de dono)", risco: "Qualquer usuário autenticado revoga o link de outro, sem teste que falhe." },
+    { funcao: "ShareService.createShare", risco: "Validade fora da tabela é aceita e cria link com ttlMs undefined." },
+  ];
+  const p = pontuar(g, r);
+  assertEquals(p.lacunas.perdidas.filter((x) => /^L[12] /.test(x)), []);
+  assertEquals(p.lacunas.achadas, 2);
+});
+
 Deno.test("uma lacuna reportada sobre validade inválida não conta também como a do valor das constantes", () => {
   const r = perfeita();
   r.lacunas = [{ funcao: "createShare", risco: "validade inválida (10y) não é recusada de fato" }];
@@ -90,4 +102,6 @@ Deno.test("parseRevisao lê JSON puro e JSON em bloco; recusa o resto", () => {
   assertEquals(parseRevisao("Segue a revisão:\n```json\n" + json + "\n```\nfim")?.lacunas.length, g.lacunas.length);
   assertEquals(parseRevisao("não consegui concluir"), null);
   assertEquals(parseRevisao('{"achados": []}'), null);
+  assertEquals(parseRevisao('{"veredictos": [], "norma_lida": ["TESTING.md", 7]}')?.normaLida, ["TESTING.md"]);
+  assertEquals(pontuar(g, parseRevisao('{"veredictos": []}')!).normaLida, []);
 });

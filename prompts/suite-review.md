@@ -6,6 +6,13 @@
 Atue como QA Architect e SDET sênior, usando o testing-playbook
 (<caminho-do-clone>/testing-playbook/TESTING.md) e, para riscos de segurança, o security-playbook.
 
+Antes de dar qualquer veredicto, ABRA na norma — não responda de memória:
+- TESTING.md, o Bloco 1 inteiro (as inegociáveis);
+- `test-value-and-risk.md` P2 e P4 — o que faz um teste valer, e o que cada classe obriga;
+- `integration-testing.md` R1, R4 e P2 — o que precisa ser real, e quando afirmar uma
+  chamada é legítimo (teste bom não é condenado por se parecer com um ruim);
+- o playbook da camada dos testes revisados (api, contract, e2e, performance), se houver.
+
 Escopo da revisão: [pasta/arquivos de teste — ou "a suíte inteira"]
 Contexto: [produto, stack, o que é crítico: dinheiro, permissão, dado sensível]
 
@@ -40,7 +47,8 @@ Regras:
 - Não altere nem apague nada sem eu aprovar a lista. Primeiro o relatório.
 
 Saída obrigatória:
-1. Como a suíte foi executada (comando, total, falhas, tempo) e o que NÃO foi analisado
+1. Como a suíte foi executada (comando, total, falhas, tempo), o que NÃO foi analisado
+   e quais módulos da norma você abriu
 2. Riscos críticos do sistema (da leitura do código)
 3. Tabela de veredictos: teste/grupo · bug que pega · camada · veredicto · motivo
 4. Achados por defeito, com arquivo:linha e status confirmado/suspeito

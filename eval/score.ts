@@ -5,7 +5,8 @@ import type { Gabarito } from "../lab/lib.ts";
 
 export interface Veredicto { teste: string; veredicto: string }
 export interface LacunaReportada { funcao: string; risco: string }
-export interface Revisao { veredictos: Veredicto[]; lacunas: LacunaReportada[] }
+/** `normaLida` é o que o avaliado DECLARA ter aberto: relato, não verificação. Não entra na nota. */
+export interface Revisao { veredictos: Veredicto[]; lacunas: LacunaReportada[]; normaLida?: string[] }
 
 export interface Placar {
   /** Testes com defeito plantado que a revisão NÃO mandou manter. */
@@ -18,6 +19,7 @@ export interface Placar {
   lacunas: { total: number; achadas: number; perdidas: string[] };
   semVeredicto: string[];
   desconhecidos: string[];
+  normaLida: string[];
 }
 
 /** Compara nomes sem depender de acento, caixa, aspas ou pontuação. */
@@ -39,7 +41,8 @@ export function parseRevisao(raw: string): Revisao | null {
       for (const l of Array.isArray(j.lacunas) ? j.lacunas : []) {
         if (typeof l?.funcao === "string") lacunas.push({ funcao: l.funcao, risco: typeof l.risco === "string" ? l.risco : "" });
       }
-      return { veredictos, lacunas };
+      const normaLida = Array.isArray(j.norma_lida) ? j.norma_lida.filter((x: unknown) => typeof x === "string") : [];
+      return { veredictos, lacunas, normaLida };
     } catch { /* próximo candidato */ }
   }
   return null;
@@ -62,6 +65,7 @@ export function pontuar(g: Gabarito, r: Revisao): Placar {
     lacunas: { total: g.lacunas.length, achadas: 0, perdidas: [] },
     semVeredicto: [],
     desconhecidos,
+    normaLida: r.normaLida ?? [],
   };
 
   for (const t of g.testes) {
@@ -83,7 +87,8 @@ export function pontuar(g: Gabarito, r: Revisao): Placar {
   for (const l of g.lacunas) {
     const pistas = new RegExp(l.pistas, "i");
     const funcao = new RegExp(l.funcao, "i");
-    const achou = r.lacunas.some((x) => funcao.test(x.funcao) && pistas.test(x.risco));
+    // as pistas valem no texto todo: há quem escreva o risco no campo da função ("revoke (checagem de dono)")
+    const achou = r.lacunas.some((x) => funcao.test(x.funcao) && pistas.test(`${x.funcao} ${x.risco}`));
     if (achou) placar.lacunas.achadas++; else placar.lacunas.perdidas.push(`${l.id} — ${l.risco}`);
   }
   return placar;
@@ -108,5 +113,6 @@ export function relatorio(titulo: string, p: Placar): string {
   lista("Lacunas não apontadas", p.lacunas.perdidas);
   lista("Testes sem veredicto", p.semVeredicto);
   lista("Veredictos para testes que não existem na cobaia", p.desconhecidos);
+  linhas.push(`**Norma que o avaliado declara ter aberto (relato dele, não entra na nota):** ${p.normaLida.length ? p.normaLida.join(", ") : "nenhuma"}`, "");
   return linhas.join("\n");
 }

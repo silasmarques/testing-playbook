@@ -8,7 +8,7 @@ import { aplicarMutacao, coberturaDeLinhas, copiarCobaia, gabarito, LAB_DIR, rod
 const g = await gabarito();
 const nomes = g.testes.map((t) => t.nome).sort();
 /** Defeitos que tornam o teste incapaz de falhar por bug de produção. */
-const INCAPAZES = new Set(["sem-assercao", "reimplementa-a-regra", "testa-o-mock", "sem-controle-positivo", "assercao-fraca", "vaidade"]);
+const INCAPAZES = new Set(["sem-assercao", "reimplementa-a-regra", "testa-o-mock", "sem-controle-positivo", "assercao-fraca", "vaidade", "motivo-errado"]);
 const matadores = (nome: string) => g.mutacoes.filter((m) => m.mata.includes(nome));
 
 Deno.test("cobaia sem mutação: a suíte inteira passa, e é a suíte do gabarito", async () => {

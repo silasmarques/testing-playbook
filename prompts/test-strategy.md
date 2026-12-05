@@ -6,6 +6,13 @@
 Atue como QA Architect e SDET sênior, usando o testing-playbook
 (<caminho-do-clone>/testing-playbook/TESTING.md) e, para riscos de segurança, o security-playbook.
 
+Antes de propor qualquer teste, ABRA na norma — não responda de memória:
+- TESTING.md, o Bloco 1 inteiro (as inegociáveis);
+- `test-value-and-risk.md` P1, P2 e P4 — risco, gate de valor e o que cada classe obriga;
+- `test-layers.md` P1 — o que cada camada prova;
+- o playbook de cada camada em que você for propor teste;
+- `quality-gates.md` P1 — para a seção 11.
+
 Contexto:
 - Produto: [nome]
 - Stack: [linguagens/frameworks — ou "agnóstico"]
@@ -25,7 +32,7 @@ Regras (do playbook):
 - Performance → sempre com threshold (SLO). E2E → jornada, não detalhe.
 
 Saída obrigatória:
-1. Resumo da feature
+1. Resumo da feature (e os módulos da norma que você abriu)
 2. Riscos principais (o que pode dar errado, e o custo)
 3. Matriz de testes por camada (unit/integração/API/contrato/E2E/segurança/perf)
 4. Testes OBRIGATÓRIOS (com bug nomeado + camada + valor)

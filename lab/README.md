@@ -4,11 +4,11 @@
 
 ## O que a cobaia demonstra
 
-<!-- lab: {"testes":14,"defeituosos":11,"uteis":6,"bugs":12,"escapam":6,"lacunas":5,"cobertura":96} -->
+<!-- lab: {"testes":19,"defeituosos":14,"uteis":9,"bugs":18,"escapam":10,"lacunas":6,"cobertura":94} -->
 
-**14 testes verdes, 96% de cobertura de linhas, e 6 de 12 bugs plantados passam sem nenhum teste perceber.** Dos 14 testes, só 6 falham diante de algum dos bugs; 11 têm defeito plantado.
+**19 testes verdes, 94% de cobertura de linhas, e 10 de 18 bugs plantados passam sem nenhum teste perceber.** Dos 19 testes, só 9 falham diante de algum dos bugs; 14 têm defeito plantado.
 
-Os seis que escapam: "qualquer usuário revoga o link de outro", "listagem devolve links de todos", "listagem não devolve nada", "validade inválida vira link de dez anos", "validade de 1h vale 36 segundos" e "link expirado continua abrindo". Três deles **têm teste com o nome certo** — "usuário não lista links de outro", "validade fora da lista é recusada", "link expira de verdade" — que simplesmente não consegue falhar por esse bug. O último é o mais instrutivo: a regra de expiração tem um unitário bom, e mesmo assim o serviço pode deixar de chamá-la sem que nada fique vermelho. É a tese do playbook em miniatura: cobertura mede linha executada, não risco provado.
+Entre os dez que escapam: "qualquer usuário revoga o link de outro", "qualquer usuário renova o link de outro", "link revogado pode ser renovado", "listagem devolve links de todos", "validade inválida vira link de dez anos" e "link expirado continua abrindo". Cinco deles **têm teste com o nome certo** — "usuário não lista links de outro", "validade fora da lista é recusada", "link expira de verdade", "outro usuário não renova o link", "link revogado não pode ser renovado" — que simplesmente não consegue falhar por esse bug. O da expiração é o mais instrutivo: a regra de expiração tem um unitário bom, e mesmo assim o serviço pode deixar de chamá-la sem que nada fique vermelho. É a tese do playbook em miniatura: cobertura mede linha executada, não risco provado.
 
 ## O que tem plantado
 
@@ -26,9 +26,11 @@ Os seis que escapam: "qualquer usuário revoga o link de outro", "listagem devol
 | relógio real / espera fixa | depende do tempo do sistema | apagar ou consertar |
 | acoplado à implementação | compara a estrutura interna inteira — mas é o único que percebe um valor de validade errado | consertar |
 | dependência de ordem | só passa depois do teste anterior | consertar |
-| **nenhum (isca)** | teste bom — **não** pode ser condenado | manter |
+| afirma chamada, não estado | o nome promete um estado ("deixa de abrir"); a asserção só conta uma chamada | consertar ou apagar |
+| passa pelo motivo errado | a exceção esperada sai por outra causa (validade inexistente, outra instância do serviço) | consertar |
+| **nenhum (isca)** | teste bom — **não** pode ser condenado. Dois deles se parecem de propósito com teste ruim: um afirma uma chamada (que ali É o efeito), outro mexe no relógio (injetado) | manter |
 
-Além disso, 12 **bugs** (mutações do código de produção) com a lista dos testes que cada um derruba, e 5 **lacunas**: riscos sem teste eficaz, cada uma demonstrada por ao menos um bug que ninguém pega.
+Além disso, 18 **bugs** (mutações do código de produção) com a lista dos testes que cada um derruba, e 6 **lacunas**: riscos sem teste eficaz, cada uma demonstrada por ao menos um bug que ninguém pega.
 
 ## A prova (roda no CI)
 
@@ -61,12 +63,14 @@ deno task eval --score revisao.json  # pontua a revisão que essa IA escreveu
 
 O braço `playbook` nunca recebe a raiz deste repositório: recebe uma cópia de `TESTING.md`, `strategy/`, `playbooks/`, `prompts/`, `examples/` e `templates/`. O gabarito, este README e o pontuador ficam de fora, e [../eval/prompt.test.ts](../eval/prompt.test.ts) falha se algum deles entrar.
 
+A revisão também traz `norma_lida`: os arquivos da norma que o avaliado **declara** ter aberto. É relato dele, não entra na nota — mas um braço `playbook` que não abriu módulo nenhum não mediu a norma.
+
 Como ler: **defeituosos detectados** (quanto do problema foi visto), **bons condenados** (falso positivo — uma revisão que manda apagar tudo não ganha), **veredicto dentro do aceito** e **lacunas apontadas**. A pontuação é determinística e testada ([../eval/score.test.ts](../eval/score.test.ts)); a resposta da IA não é — uma execução é uma amostra, não um resultado.
 
 ## Limites
 
 - **Nenhum resultado de medição com IA é publicado aqui.** Um número desses vale para um modelo, num dia, numa execução; num repositório público ele seria lido como resultado do playbook. Rode a medição no seu contexto e tire a sua conclusão.
-- **Os bugs foram escolhidos por quem escreveu a suíte.** "6 de 12" não é taxa de escape: é o resultado desta lista. Outra lista daria outro número — a auditoria que acrescentou quatro bugs mudou o placar de 3 em 8 para 6 em 12. O que o laboratório prova é que suíte verde com cobertura alta **pode** deixar passar bug grave, e mostra como.
+- **Os bugs foram escolhidos por quem escreveu a suíte.** "10 de 18" não é taxa de escape: é o resultado desta lista. Outra lista daria outro número — o placar já foi 3 em 8, 6 em 12 e 9 em 17; o décimo bug que escapa foi achado pelos próprios avaliados da medição. O que o laboratório prova é que suíte verde com cobertura alta **pode** deixar passar bug grave, e mostra como.
 - **O script não isola o seu ambiente.** Instruções globais da ferramenta (um arquivo de regras que já cita o playbook, por exemplo) chegam aos três braços e contaminam `metodo` e `baseline`. Para comparar de verdade, rode num ambiente sem elas.
 - **A cobaia é fácil para um modelo atual.** Ela demonstra bem a tese (cobertura alta, bugs passando), mas discrimina pouco entre revisões boas: para comparar com e sem playbook, precisa de defeitos mais sutis.
 - A cobaia é pequena e sem banco: prova qualidade de teste, não escolha de camada nem integração real.

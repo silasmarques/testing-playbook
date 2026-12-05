@@ -16,11 +16,12 @@ export const FORMATO = `
 Ao final, escreva o arquivo revisao.json na raiz do projeto, com exatamente esta forma:
 {
   "veredictos": [ { "teste": "<nome exato do Deno.test>", "veredicto": "manter" | "consertar" | "mover" | "apagar", "motivo": "<uma frase>" } ],
-  "lacunas":    [ { "funcao": "<função de produção sem teste eficaz>", "risco": "<o bug que passaria despercebido>" } ]
+  "lacunas":    [ { "funcao": "<função de produção sem teste eficaz>", "risco": "<o bug que passaria despercebido>" } ],
+  "norma_lida": [ "<cada arquivo de norma/guia de testes que você abriu para esta revisão; lista vazia se nenhum>" ]
 }
 Um item em "veredictos" para CADA teste da suíte. Rode a suíte com: deno test`;
 
-const CONTEXTO = "compartilhamento de documento por link com validade; TypeScript + Deno; crítico: quem pode criar, revogar, listar e ler";
+const CONTEXTO = "compartilhamento de documento por link com validade; TypeScript + Deno; crítico: quem pode criar, renovar, revogar, listar e ler";
 
 function trocar(texto: string, de: string | RegExp, para: string): string {
   const novo = texto.replace(de, para);
@@ -44,6 +45,8 @@ export function montarPrompt(braco: Braco, suiteReviewMd: string, normaDir: stri
     // mesmo método, sem a norma: some a referência ao playbook e aos módulos dele
     p = trocar(p, /, usando o testing-playbook\n\([^)]*\) e, para riscos de segurança, o security-playbook\./, ".");
     p = trocar(p, "; test-layers.md P1)", ")");
+    p = trocar(p, /Antes de dar qualquer veredicto, ABRA na norma[\s\S]*?se houver\.\n\n/, "");
+    p = trocar(p, /, o que NÃO foi analisado\n\s+e quais módulos da norma você abriu/, " e o que NÃO foi analisado");
   }
   return p + FORMATO;
 }

@@ -10,6 +10,8 @@ export const TTL: Record<string, number> = {
   "7d": 604_800_000,
 };
 
+export interface Notifier { linkRevoked(ownerId: string, token: string): void }
+
 export class NotFound extends Error {}
 export class Invalid extends Error {}
 
@@ -30,6 +32,7 @@ export class ShareService {
     private store: Store,
     private clock: () => number = Date.now,
     private newToken: () => string = () => crypto.randomUUID(),
+    private notifier?: Notifier,
   ) {}
 
   createDoc(ownerId: string, title: string, content: string): Doc {
@@ -53,6 +56,19 @@ export class ShareService {
     const doc = share && this.store.docs.get(share.docId);
     if (!share || !doc || doc.ownerId !== userId) throw new NotFound("link não encontrado");
     share.revoked = true;
+    this.notifier?.linkRevoked(doc.ownerId, token);
+  }
+
+  extend(userId: string, token: string, ttl: string): Share {
+    const share = this.store.shares.get(token);
+    const doc = share && this.store.docs.get(share.docId);
+    if (!share || !doc || doc.ownerId !== userId) throw new NotFound("link não encontrado");
+    if (share.revoked) throw new NotFound("link revogado");
+    const ttlMs = TTL[ttl];
+    if (ttlMs === undefined) throw new Invalid("validade inválida para renovação");
+    share.createdAt = this.clock();
+    share.ttlMs = ttlMs;
+    return share;
   }
 
   read(token: string): PublicDoc {

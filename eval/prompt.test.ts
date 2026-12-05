@@ -35,12 +35,13 @@ Deno.test("braço playbook: aponta para a cópia da norma e não deixa lacuna po
   assert(p.includes("(/tmp/norma/testing-playbook/TESTING.md)"));
   assert(!/<caminho|\[pasta|\[produto/.test(p), "sobrou placeholder");
   assert(p.includes("Não altere os testes."));
+  assert(p.includes("ABRA na norma") && p.includes("`integration-testing.md` R1, R4 e P2"), "o braço com a norma tem de mandar abri-la");
   assert(p.includes("revisao.json"));
 });
 
 Deno.test("braço metodo: mesmo método, nenhuma referência à norma", () => {
   const p = montarPrompt("metodo", MD, "/tmp/norma/testing-playbook");
-  assert(!/playbook|TESTING\.md|test-layers|\/tmp\/norma/.test(p), "o braço sem a norma ainda a cita");
+  assert(!/playbook|TESTING\.md|test-layers|integration-testing|test-value|módulos da norma|\/tmp\/norma/.test(p), "o braço sem a norma ainda a cita");
   assert(p.includes("prove que conseguem falhar"), "o método tem de continuar inteiro");
   assert(!/<caminho|\[pasta|\[produto/.test(p));
 });
