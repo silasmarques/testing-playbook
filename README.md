@@ -146,6 +146,20 @@ relevantes + quality gate aplicável. Pergunta pontual recebe resposta curta.
 
 > **Agente que roda fora da sua máquina** (agente em nuvem, CI) não enxerga um caminho local. Nesse caso o playbook precisa estar **dentro do repositório do projeto** — como submódulo git ou cópia — e o bloco aponta para esse caminho relativo. A licença permite o uso interno.
 
+**Uso avulso, sem colar o bloco.** Para experimentar num projeto, ou num agente em que você não quer mexer nas regras, peça na própria conversa. Passe o caminho do clone, diga a tarefa e mande abrir os módulos:
+
+```text
+Leia <caminho-do-clone>/testing-playbook/TESTING.md e siga o prompt de
+<caminho-do-clone>/testing-playbook/prompts/suite-review.md para revisar a suíte
+deste projeto. Diga quais arquivos do playbook você abriu.
+```
+
+Para uma feature nova, troque o prompt por `prompts/test-strategy.md` e descreva a feature. Três cuidados:
+
+- **Vale só para aquela sessão.** Na seguinte, o agente não lembra. Para uso contínuo, cole o bloco (0.2).
+- **"Use o testing-playbook", sozinho, é vago.** Sem tarefa e sem mandar abrir os módulos, o agente tende a ler o começo do TESTING.md e responder de memória. Os dois [prompts](prompts/) já nomeiam o que abrir.
+- **Prefira o caminho local ao endereço do repositório.** Com a URL, o agente precisa clonar antes de ler; se for esse o caso, mande clonar explicitamente e confira, pela lista de arquivos abertos, que ele leu.
+
 **0.3 — Confirme que pegou.** Abra uma sessão **nova** dentro de um projeto e peça, sem dizer "faça muitos testes":
 
 ```text
