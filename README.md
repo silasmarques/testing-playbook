@@ -510,6 +510,7 @@ Requer [Deno](https://deno.com/) 2.
 - **v1.6.0, medir a decisão.** Entrou a segunda medição, sobre decisões de estratégia, com o limite declarado: ela mede conformidade com a norma, não se a norma está certa.
 
 - **v1.7.0, o registro é conferido.** Entrou o verificador do `TESTING-STATUS.md`, que roda no projeto que adota o playbook.
+- **v1.8.0, concorrência.** Regra nova (`integration-testing` R9): corrida se prova com duas conexões reais intercaladas por sincronização, nunca por tempo; banco embarcado de conexão única não prova esse risco.
 
 O motivo de cada mudança está no [CHANGELOG.md](CHANGELOG.md).
 

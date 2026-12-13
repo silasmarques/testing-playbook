@@ -1,5 +1,5 @@
 ---
-last-review: 2026-12-05
+last-review: 2026-12-13
 sources:
   - https://martinfowler.com/articles/practical-test-pyramid.html
   - https://owasp.org/API-Security/editions/2023/en/0x11-t10/
@@ -77,6 +77,7 @@ Nenhuma crítica, só apoio → OPCIONAL: não automatizar por padrão; justifiq
 ```text
 Risco é de LÓGICA pura (cálculo, parser, validação, formatação)   → unitário
 Risco está na INTERAÇÃO real (serviço+banco, auth+perfil, fila)   → integração
+Risco é CORRIDA (duas transações no mesmo dado ao mesmo tempo)  → integração com duas conexões reais (integration-testing R9)
 Risco é o CONTRATO de um endpoint (status/schema/campos/vazamento)→ API + contract
 Risco é uma JORNADA de usuário de ponta a ponta                   → E2E (1, não 10)
 Risco é ABUSO/permissão/injeção                                   → segurança (security-playbook)

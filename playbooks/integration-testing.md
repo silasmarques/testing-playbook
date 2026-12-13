@@ -1,11 +1,18 @@
 ---
-last-review: 2026-11-17
+last-review: 2026-12-13
 sources:
   - https://martinfowler.com/bliki/IntegrationTest.html
   - https://martinfowler.com/bliki/TestDouble.html
   - https://martinfowler.com/articles/mocksArentStubs.html
   - https://kentcdodds.com/blog/write-tests
   - https://testcontainers.com/getting-started/
+  - https://www.postgresql.org/docs/current/explicit-locking.html
+  - https://www.postgresql.org/docs/current/transaction-iso.html
+  - https://www.postgresql.org/docs/current/view-pg-locks.html
+  - https://www.postgresql.org/docs/current/monitoring-stats.html
+  - https://www.postgresql.org/docs/current/functions-info.html
+  - https://www.postgresql.org/docs/current/runtime-config-client.html
+  - https://www.postgresql.org/docs/current/sql-select.html
 ---
 
 # Testar Integração e Unidade (o que é real, o que é dublê)
@@ -22,6 +29,7 @@ sources:
 - **R6 — MUST** o dublê de serviço externo é **fiel ao real e mantido assim**: nasce de uma resposta real capturada e é conferido por contrato (`contract-testing.md` P3). Dublê escrito de memória diverge do provedor e dá verde falso.
 - **R7 — MUST** tempo e aleatoriedade entram por **injeção** (relógio e gerador controláveis pelo teste). Regra de expiração, janela ou sorteio testada com o relógio real é instável por construção.
 - **R8 — SHOULD** lógica pura com muitas bordas vai para **unitário em tabela de casos**. Se para testar um cálculo é preciso subir infraestrutura, extraia o cálculo — o teste lento é sintoma de regra enterrada em código de I/O.
+- **R9 — MUST** quando o bug nomeado é de **concorrência** — duas operações sobre o mesmo dado ao mesmo tempo: atualização perdida, saldo lido depois de já consumido por outra transação, travas pedidas em ordem oposta (deadlock) —, o teste abre **duas conexões reais ao mesmo motor** e força a intercalação por **sincronização explícita**, nunca por tempo (inegociável 8): A abre a transação e trava; B dispara e fica esperando; o teste **confirma que B está bloqueada** e só então A confirma. Afirme o estado final e o destino de B (o erro ou a espera esperados). Motor sem várias conexões simultâneas — o embarcado de conexão única — continua servindo a R3 para os outros riscos, mas não prova este: com uma conexão só não há duas transações abertas ao mesmo tempo, B nunca espera e o teste fica verde com a trava removida. Ou se sobe o motor real com várias conexões (contêiner, instância efêmera), ou o risco vai para o [registro do projeto](../templates/TESTING-STATUS.md) como lacuna ou risco aceito (`quality-gates` R5). Esqueleto em P5.
 
 ## Padrões prontos
 
@@ -81,6 +89,48 @@ teste "link de compartilhamento expira" para cada caso:
   esperar link_valido(criado_em, validade, relogio) == esperado
 ```
 
+### P5 — Corrida em duas sessões (intercalação forçada, sem sleep)
+
+```text
+teste "duas baixas simultâneas não consomem o mesmo saldo":
+  # arrange — motor real com várias conexões; dado semeado por este teste   (R3, R5)
+  conta = semear_conta(saldo=100)
+  a = nova_conexao()                  # duas conexões de verdade, não duas
+  b = nova_conexao()                  # variáveis sobre a mesma conexão
+  b.executar("SET lock_timeout = '5s'")   # rede de segurança: espera vira erro, não suíte travada
+
+  # act — cada passo da corrida acontece quando o teste manda                 (R9)
+  a.iniciar_transacao()
+  a.baixar(conta, 100)                # código de produção: trava a linha e debita; A NÃO confirma
+  pid_b    = b.consultar("SELECT pg_backend_pid()")
+  pendente = b.disparar_sem_aguardar(baixar(conta, 100))   # promessa ainda aberta
+  esperar_ate(bloqueada(pid_b), limite=5s)                 # espera por CONDIÇÃO, não por tempo
+  a.confirmar()
+  resultado_b = aguardar(pendente)
+
+  # assert — estado final e destino de B                                      (R4)
+  esperar resultado_b == recusado("saldo insuficiente")    # B viu o saldo depois de A
+  esperar saldo(conta) == 0                                 # nunca -100
+  esperar contar_baixas(conta) == 1
+
+  # ver falhar (inegociável 13): tire a trava do código de produção →
+  #   B não fica bloqueada (esperar_ate estoura) ou o saldo termina em -100.
+```
+
+Como confirmar que B está esperando, em Postgres (documentação oficial; outro motor tem o equivalente dele):
+
+| Sinal | O que a documentação garante |
+|---|---|
+| `SELECT cardinality(pg_blocking_pids(<pid_b>)) > 0` | [`pg_blocking_pids`](https://www.postgresql.org/docs/current/functions-info.html) devolve os processos que impedem aquele processo de obter uma trava, ou um array vazio se ele não está bloqueado. `<pid_b>` vem de `pg_backend_pid()` executado na conexão B |
+| `pg_stat_activity.wait_event_type = 'Lock'` para o `pid` de B | [`Lock`](https://www.postgresql.org/docs/current/monitoring-stats.html): o processo espera uma trava; trava de linha aparece em `wait_event` como `transactionid` (espera outra transação terminar) ou `tuple` |
+| linha com `granted = false` em `pg_locks` para o `pid` de B | [`granted`](https://www.postgresql.org/docs/current/view-pg-locks.html) falso = trava aguardada. A própria documentação recomenda `pg_blocking_pids` em vez de cruzar `pg_locks` consigo mesma |
+| B com `SELECT … FOR UPDATE NOWAIT` | [`NOWAIT`](https://www.postgresql.org/docs/current/sql-select.html): o comando dá erro em vez de esperar se a linha não pode ser travada na hora — a espera vira um erro determinístico, sem sondagem |
+| `SET lock_timeout` na sessão B | [`lock_timeout`](https://www.postgresql.org/docs/current/runtime-config-client.html) aborta o comando que espera trava além do limite; o padrão (zero) desliga. Sem deadlock, quem espera uma trava [espera indefinidamente](https://www.postgresql.org/docs/current/explicit-locking.html) — por isso a rede de segurança |
+
+O destino de B depende do isolamento, e o teste afirma o do desenho ([Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html)): em Read Committed (o padrão do Postgres), o `UPDATE`/`SELECT FOR UPDATE` de B espera A confirmar ou reverter e reavalia o `WHERE` sobre a versão nova da linha; em Repeatable Read, se A alterou a linha e confirmou, B é revertida com `could not serialize access due to concurrent update`.
+
+Deadlock: A trava X; B trava Y; A pede Y (confirme que A está bloqueada); B pede X. O Postgres detecta e aborta **uma** das transações, e a documentação avisa que qual delas é difícil de prever e não deve ser tomado como certo ([Explicit Locking](https://www.postgresql.org/docs/current/explicit-locking.html)) — afirme que exatamente uma falhou com deadlock, nunca qual. O teste da correção é o mesmo roteiro com as travas pedidas na mesma ordem: ninguém aborta.
+
 ## Anti-padrões
 
 ```text
@@ -101,6 +151,12 @@ teste "link de compartilhamento expira" para cada caso:
 
 ❌ Subir banco e servidor para testar um cálculo de desconto. [viola R8]
    Extraia a regra; teste em tabela de casos, em milissegundos.
+
+❌ Corrida "provada" com sleep entre as duas sessões. [viola R9]
+   Passa ou falha conforme a carga da máquina; e, quando passa, não mostra que B chegou a esperar.
+
+❌ Corrida dada por provada no banco embarcado de conexão única. [viola R9]
+   As duas "sessões" se revezam numa conexão só: B nunca espera, e o teste fica verde sem a trava.
 ```
 
 ## Checklist
@@ -112,3 +168,4 @@ teste "link de compartilhamento expira" para cada caso:
 - [ ] Dublê de serviço externo é fiel e conferido por contrato (R6)?
 - [ ] Tempo e aleatoriedade são injetados (R7)?
 - [ ] Lógica pura com bordas está em unitário de tabela, sem infraestrutura (R8)?
+- [ ] Risco de concorrência tem teste com duas conexões reais, B confirmada bloqueada antes de A confirmar, sem sleep — ou está no registro como lacuna/risco aceito (R9, P5)?

@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## v1.8.0 — 2026-12-13 · concorrência
+
+Lacuna achada usando a norma num projeto real (SaaS com Postgres): várias hipóteses de corrida em fluxo de dinheiro — fechar caixa durante um recebimento, estorno durante o fechamento, duas baixas do último saldo — ficaram sem prova, porque o banco de teste embarcado tinha uma conexão só. A norma não dizia nada sobre concorrência, e o motor embarcado passava em R3 ("do mesmo motor") sem conseguir provar esse risco.
+
+### Norma
+
+- **[integration-testing](playbooks/integration-testing.md) R9 (MUST):** bug de concorrência se prova com duas conexões reais ao mesmo motor e intercalação forçada por sincronização explícita — B confirmada bloqueada antes de A confirmar —, nunca por tempo (inegociável 8); o teste afirma o estado final e o destino de B. Motor sem várias conexões simultâneas não prova esse risco: sobe-se o motor real, ou o risco vai para o registro como lacuna ou risco aceito.
+- **P5:** esqueleto do teste de corrida em duas sessões, com os sinais do Postgres para confirmar a espera (`pg_blocking_pids`, `pg_stat_activity`, `pg_locks`, `NOWAIT`, `lock_timeout`) e o roteiro de deadlock. Cada comportamento do Postgres citado foi conferido na documentação oficial (versão corrente, 19), lida em 2026-12-13.
+- Dois anti-padrões (corrida com sleep; corrida dada por provada em motor de conexão única) e um item no checklist.
+- [test-value-and-risk](strategy/test-value-and-risk.md) P3 ganha a linha "risco é corrida", apontando para a regra.
+
 ## v1.7.0 — 2026-12-05 · o registro é conferido
 
 O `TESTING-STATUS.md` é a entrada de toda estratégia e de toda revisão, e nada o conferia: um teste renomeado deixava a linha do mapa apontando para um arquivo que não existe, e ninguém ficava sabendo.
